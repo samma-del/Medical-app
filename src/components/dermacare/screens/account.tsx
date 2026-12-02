@@ -1,103 +1,565 @@
+
 import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+
+import {
+  Pressable,
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+} from 'react-native';
+
 import { Ionicons } from '@expo/vector-icons';
+
 import { useNavigation } from '@react-navigation/native';
-import { Page, PillButton, SoftField, T, Person } from '../ui';
+import { useTranslation } from 'react-i18next';
+
+import {
+  Page,
+  PillButton,
+  T,
+} from '../ui';
+
 import { colors } from '../theme';
 
-/* 11. Password manager */
+import {
+  useProfile,
+} from '../../../context/ProfileContext';
+
+// PASSWORD MANAGER
+
 export function PasswordManagerScreen() {
-  const nav = useNavigation();
-  const [cur, setCur] = useState('');
-  const [next, setNext] = useState('');
-  const [again, setAgain] = useState('');
-  const ok = cur.length > 0 && next.length >= 8 && next === again;
+
+  const nav = useNavigation<any>();
+  const { t } = useTranslation();
+
+  const [current, setCurrent] =
+    useState('');
+
+  const [password, setPassword] =
+    useState('');
+
+  const [confirm, setConfirm] =
+    useState('');
+
+  const valid =
+    current.length > 0 &&
+    password.length >= 8 &&
+    password === confirm;
+
   return (
-    <Page title="Password Manager" scroll={false}>
-      <View style={{ flex: 1, paddingTop: 18 }}>
-        <SoftField label="Current Password" secure value={cur} onChangeText={setCur} placeholder="Enter current password" />
-        <T style={{ color: colors.primary, fontSize: 11, fontWeight: '600', alignSelf: 'flex-end', marginTop: -10, marginBottom: 18 }}>Forget Password?</T>
-        <SoftField label="New Password" secure value={next} onChangeText={setNext} placeholder="At least 8 characters" />
-        <SoftField label="Confirm New Password" secure value={again} onChangeText={setAgain} placeholder="Repeat new password" />
-        {again.length > 0 && again !== next ? <T style={{ color: colors.red, fontSize: 12, marginTop: -10 }}>Passwords do not match</T> : null}
-      </View>
-      <View style={{ paddingBottom: 34 }}>
-        <PillButton title="Change Password" disabled={!ok} onPress={() => nav.goBack()} />
-      </View>
+    <Page title={t('passwordManager')}>
+
+      <Text style={styles.notice}>
+        {t('demoPasswordNotice')}
+      </Text>
+
+      <Text style={styles.label}>
+        {t('currentPassword')}
+      </Text>
+
+      <TextInput
+        value={current}
+        onChangeText={setCurrent}
+        secureTextEntry
+        placeholder={t('currentPassword')}
+        style={styles.input}
+      />
+
+      <Text style={styles.label}>
+        {t('newPassword')}
+      </Text>
+
+      <TextInput
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        placeholder={t('passwordMinLength')}
+        style={styles.input}
+      />
+
+      <Text style={styles.label}>
+        {t('confirmPassword')}
+      </Text>
+
+      <TextInput
+        value={confirm}
+        onChangeText={setConfirm}
+        secureTextEntry
+        placeholder={t('confirmPassword')}
+        style={styles.input}
+      />
+
+      {confirm.length > 0 &&
+        confirm !== password && (
+          <Text style={styles.error}>
+            {t('passwordMismatch')}
+          </Text>
+        )}
+
+      <PillButton
+        title={t('changePassword')}
+        disabled={!valid}
+        onPress={() => {
+
+          setCurrent('');
+          setPassword('');
+          setConfirm('');
+
+          nav.goBack();
+
+        }}
+      />
+
     </Page>
   );
 }
 
-/* 12. Privacy policy */
-const lorem = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent tortor placerat a. Proin ac diam quam. Aenean in sagittis magna, ut feugiat diam. Fusce a odio cursus lacus semper ultrices. Nunc auctor tortor in dolor luctus, quis euismod urna tincidunt. Pellentesque malesuada eros semper ultrices.';
+// PRIVACY POLICY
+
 export function PrivacyPolicyScreen() {
+
+  const { t } = useTranslation();
+
+  const sections = [
+    {
+      title: 'demoData',
+      text: 'demoDataDescription',
+    },
+    {
+      title: 'payment',
+      text: 'demoPaymentNotice',
+    },
+    {
+      title: 'messages',
+      text: 'demoChatNotice',
+    },
+    {
+      title: 'appointments',
+      text: 'demoHistoryNotice',
+    },
+    {
+      title: 'dataStorage',
+      text: 'demoStorageDescription',
+    },
+  ];
+
   return (
-    <Page title="Privacy Policy">
-      <T style={{ color: colors.primary, fontSize: 10, marginBottom: 10 }}>Last Update: 14/08/2024</T>
-      <T style={{ fontSize: 12, lineHeight: 19, marginBottom: 14 }}>{lorem}</T>
-      <T style={{ fontSize: 12, lineHeight: 19, marginBottom: 22 }}>{lorem}</T>
-      <T style={{ color: colors.primary, fontSize: 16, fontWeight: '700', marginBottom: 12 }}>Terms & Conditions</T>
-      {[1, 2, 3, 4].map((n) => (
-        <View key={n} style={{ flexDirection: 'row', marginBottom: 14 }}>
-          <T style={{ fontSize: 12, width: 18, lineHeight: 19 }}>{n}.</T>
-          <T style={{ flex: 1, fontSize: 12, lineHeight: 19 }}>{lorem}</T>
+    <Page title={t('privacyPolicy')}>
+
+      <Text style={styles.notice}>
+        {t('demoPolicyNotice')}
+      </Text>
+
+      {sections.map((section) => (
+
+        <View
+          key={section.title}
+          style={styles.policyCard}
+        >
+
+          <Text style={styles.heading}>
+            {t(section.title)}
+          </Text>
+
+          <Text style={styles.description}>
+            {t(section.text)}
+          </Text>
+
         </View>
+
       ))}
+
     </Page>
   );
 }
 
-/* My Profile (hub, also the background of Logout) */
-const rows: { icon: keyof typeof Ionicons.glyphMap; label: string; to?: string }[] = [
-  { icon: 'person', label: 'Doctor Profile', to: 'DoctorProfile' },
-  { icon: 'calendar', label: 'Schedule', to: 'Schedule' },
-  { icon: 'chatbubble-ellipses', label: 'Message', to: 'Message' },
-  { icon: 'notifications', label: 'Notification', to: 'Notification' },
-  { icon: 'lock-closed', label: 'Password Manager', to: 'PasswordManager' },
-  { icon: 'shield-checkmark', label: 'Privacy Policy', to: 'PrivacyPolicy' },
-  { icon: 'help', label: 'Help Center', to: 'HelpFAQ' },
-  { icon: 'log-out', label: 'Logout', to: 'Logout' },
+// PROFILE MENU
+
+const rows: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  to: string;
+}[] = [
+
+  {
+    icon: 'person-circle-outline',
+    label: 'editProfile',
+    to: 'EditProfile',
+  },
+
+  {
+    icon: 'calendar-outline',
+    label: 'allAppointments',
+    to: 'AllAppointments',
+  },
+
+  {
+    icon: 'person',
+    label: 'doctorProfile',
+    to: 'DoctorProfile',
+  },
+
+  {
+    icon: 'calendar',
+    label: 'schedule',
+    to: 'Schedule',
+  },
+
+  {
+    icon: 'chatbubble-ellipses',
+    label: 'messages',
+    to: 'Message',
+  },
+
+  {
+    icon: 'notifications',
+    label: 'notifications',
+    to: 'Notification',
+  },
+
+  {
+    icon: 'lock-closed',
+    label: 'passwordManager',
+    to: 'PasswordManager',
+  },
+
+  {
+    icon: 'shield-checkmark',
+    label: 'privacyPolicy',
+    to: 'PrivacyPolicy',
+  },
+
+  {
+    icon: 'help-circle-outline',
+    label: 'helpCenter',
+    to: 'HelpFAQ',
+  },
+
+  {
+    icon: 'log-out',
+    label: 'logout',
+    to: 'Logout',
+  },
+
 ];
+
+// MY PROFILE
+
 export function ProfileScreen() {
+
   const nav = useNavigation<any>();
+
+  const { t } = useTranslation();
+
+  const { profile } = useProfile();
+
+  const displayName =
+    profile.name.trim() || t('guestUser');
+
+  const initial =
+    displayName.charAt(0).toUpperCase();
+
   return (
-    <Page title="My Profile" scroll={false}>
-      <View style={{ alignItems: 'center', marginBottom: 14 }}>
-        <View>
-          <Person size={92} />
-          <View style={{ position: 'absolute', right: 0, bottom: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' }}>
-            <Ionicons name="pencil" size={11} color="#fff" />
+    <Page title={t('myProfile')}>
+
+      {/* USER INFORMATION */}
+
+      <View style={styles.profile}>
+
+        <Pressable
+          onPress={() =>
+            nav.navigate('EditProfile')
+          }
+          style={styles.avatar}
+        >
+
+          <Text style={styles.initial}>
+            {initial}
+          </Text>
+
+          <View style={styles.editIcon}>
+
+            <Ionicons
+              name="pencil"
+              size={13}
+              color="#FFFFFF"
+            />
+
           </View>
-        </View>
-        <T style={{ color: colors.primary, fontSize: 18, fontWeight: '700', marginTop: 10 }}>John Doe</T>
-      </View>
-      {rows.map((r) => (
-        <Pressable key={r.label} onPress={() => r.to && nav.navigate(r.to)} style={{ flexDirection: 'row', alignItems: 'center', height: 44, marginBottom: 6 }}>
-          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={r.icon} size={17} color={colors.primary} />
-          </View>
-          <T style={{ flex: 1, marginLeft: 14, fontSize: 14, fontWeight: '600' }}>{r.label}</T>
-          <Ionicons name="chevron-forward" size={16} color={colors.grey} />
+
         </Pressable>
+
+        <Text style={styles.name}>
+          {displayName}
+        </Text>
+
+        {profile.email ? (
+          <Text style={styles.description}>
+            {profile.email}
+          </Text>
+        ) : null}
+
+        {profile.phone ? (
+          <Text style={styles.description}>
+            {profile.phone}
+          </Text>
+        ) : null}
+
+      </View>
+
+      {/* MENU */}
+
+      {rows.map((item) => (
+
+        <Pressable
+          key={item.to}
+          onPress={() => nav.navigate(item.to)}
+          style={styles.menuRow}
+        >
+
+          <View style={styles.menuIcon}>
+            <Ionicons
+              name={item.icon}
+              size={20}
+              color={colors.primary}
+            />
+          </View>
+
+          <T style={styles.menuText}>
+            {t(item.label)}
+          </T>
+
+          <Ionicons
+            name="chevron-forward"
+            size={18}
+            color={colors.grey}
+          />
+
+        </Pressable>
+
       ))}
+
     </Page>
   );
 }
 
-/* 14. Logout (sheet over My Profile) */
+// LOGOUT
+
 export function LogoutScreen() {
+
   const nav = useNavigation<any>();
+
+  const { t } = useTranslation();
+
+  const { resetProfile } = useProfile();
+
+  const handleLogout = () => {
+
+    resetProfile();
+
+    nav.popToTop();
+
+  };
+
   return (
-    <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31,91,255,0.55)' }}>
-      <Pressable style={{ flex: 1 }} onPress={() => nav.goBack()} />
-      <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 24, paddingBottom: 34, paddingHorizontal: 24, alignItems: 'center' }}>
-        <T style={{ color: colors.primary, fontSize: 18, fontWeight: '700' }}>Logout</T>
-        <T style={{ fontSize: 13, marginTop: 16, marginBottom: 22 }}>are you sure you want to log out?</T>
-        <View style={{ flexDirection: 'row', gap: 14 }}>
-          <PillButton title="Cancel" light onPress={() => nav.goBack()} style={{ width: 130, height: 44 }} />
-          <PillButton title="Yes, Logout" onPress={() => nav.popToTop()} style={{ width: 130, height: 44 }} />
+    <View style={styles.overlay}>
+
+      <Pressable
+        style={{ flex: 1 }}
+        onPress={() => nav.goBack()}
+      />
+
+      <View style={styles.logoutSheet}>
+
+        <Ionicons
+          name="log-out-outline"
+          size={45}
+          color={colors.primary}
+        />
+
+        <Text style={styles.name}>
+          {t('logout')}
+        </Text>
+
+        <Text style={{
+          ...styles.description,
+          textAlign: 'center',
+          marginVertical: 18,
+        }}>
+          {t('logoutConfirmation')}
+        </Text>
+
+        <Text style={styles.notice}>
+          {t('demoLogoutNotice')}
+        </Text>
+
+        <View style={{
+          flexDirection: 'row',
+          gap: 12,
+          width: '100%',
+        }}>
+
+          <View style={{ flex: 1 }}>
+            <PillButton
+              title={t('cancel')}
+              light
+              onPress={() => nav.goBack()}
+            />
+          </View>
+
+          <View style={{ flex: 1 }}>
+            <PillButton
+              title={t('yesLogout')}
+              onPress={handleLogout}
+            />
+          </View>
+
         </View>
+
       </View>
+
     </View>
   );
 }
+
+// STYLES
+
+const styles = StyleSheet.create({
+
+  profile: {
+    alignItems: 'center',
+    marginVertical: 20,
+    marginBottom: 30,
+    gap: 7,
+  },
+
+  avatar: {
+    width: 105,
+    height: 105,
+    borderRadius: 53,
+    backgroundColor: '#E8EEFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+
+  initial: {
+    color: colors.primary,
+    fontSize: 42,
+    fontWeight: '800',
+  },
+
+  editIcon: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  name: {
+    color: colors.primary,
+    fontSize: 22,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+
+  description: {
+    color: '#64748B',
+    fontSize: 14,
+    lineHeight: 21,
+  },
+
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    marginBottom: 8,
+  },
+
+  menuIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: '#E8EEFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  menuText: {
+    flex: 1,
+    color: '#18213D',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+
+  label: {
+    color: '#18213D',
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+
+  input: {
+    backgroundColor: '#E8EEFF',
+    borderRadius: 15,
+    padding: 16,
+    color: '#18213D',
+    marginBottom: 20,
+    fontSize: 15,
+  },
+
+  notice: {
+    backgroundColor: '#E8EEFF',
+    color: colors.primary,
+    padding: 15,
+    borderRadius: 15,
+    lineHeight: 20,
+    fontSize: 12,
+    marginBottom: 22,
+  },
+
+  error: {
+    color: '#DC2626',
+    fontSize: 13,
+    marginBottom: 20,
+  },
+
+  policyCard: {
+    backgroundColor: '#F2F5FF',
+    borderRadius: 18,
+    padding: 17,
+    marginBottom: 16,
+    gap: 9,
+  },
+
+  heading: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+
+  overlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(31,91,255,0.55)',
+  },
+
+  logoutSheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    padding: 25,
+    paddingBottom: 35,
+    alignItems: 'center',
+  },
+
+});

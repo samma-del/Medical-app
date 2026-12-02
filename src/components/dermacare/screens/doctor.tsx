@@ -1,58 +1,47 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import {
   View,
   Text,
-  TextInput,
-  Pressable,
   ScrollView,
+  Pressable,
   StyleSheet,
+  ActivityIndicator,
   Image,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
+
+import { useDoctors } from '../../../context/DoctorsContext';
+import { useBooking } from '../../../context/BookingContext';
+import { useFavorites } from '../../../context/FavoritesContext';
+import { useProfile } from '../../../context/ProfileContext';
+
+import DoctorAvatar from '../../dermacare/DoctorAvatar';
+
 
 import {
-  BottomNav,
-  PillButton,
-} from '../ui';
+  fetchDoctorSchedules,
+  DoctorSchedule,
+} from '../../../api/doctors';
 
-import {
-  doctors,
-  Doctor,
-} from '../../../data/doctors';
-
-import {
-  useBooking,
-} from '../../../context/BookingContext';
-
-import {
-  useFavorites,
-} from '../../../context/FavoritesContext';
+import { BottomNav } from '../ui';
 
 const BLUE = '#2463FF';
-const LIGHT = '#DCE4FF';
-const SOFT = '#EAF0FF';
-const INK = '#18213D';
 
-const times = [
-  '09:00',
-  '09:30',
-  '10:00',
-  '10:30',
-  '11:00',
-  '13:00',
-  '13:30',
-  '14:00',
-  '15:00',
-];
 
 // DOCTOR PROFILE
 
 export function DoctorProfileScreen() {
+
   const navigation = useNavigation<any>();
+
+  const { t } = useTranslation();
+
+  const { doctors } = useDoctors();
 
   const {
     selectedDoctor,
@@ -62,223 +51,211 @@ export function DoctorProfileScreen() {
   const {
     isFavorite,
     toggleFavorite,
+    error,
   } = useFavorites();
 
-  const openDoctor = (doctor: Doctor) => {
-    setSelectedDoctor(doctor);
-  };
+  const doctor = doctors.find(
+    item => item.id === selectedDoctor?.id
+  );
 
   return (
     <View style={styles.container}>
 
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => {
-            if (selectedDoctor) {
-              setSelectedDoctor(null);
-            } else if (navigation.canGoBack()) {
-              navigation.goBack();
-            }
-          }}
-        >
-          <Ionicons
-            name="chevron-back"
-            size={26}
-            color={BLUE}
-          />
-        </Pressable>
-
-        <Text style={styles.headerTitle}>
-          Doctor Profile
-        </Text>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.content}
       >
-        {!selectedDoctor ? (
-          <>
-            <Text style={styles.title}>
-              Select a Doctor
-            </Text>
 
-            {doctors.map((doctor) => (
-              <Pressable
-                key={doctor.id}
-                style={styles.doctorCard}
-                onPress={() => openDoctor(doctor)}
-              >
-                <View style={styles.smallAvatar}>
-                  <Ionicons
-                    name="person-outline"
-                    size={28}
-                    color={BLUE}
-                  />
-                </View>
+        <View style={styles.header}>
 
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.doctorName}>
-                    {doctor.name}
-                  </Text>
+          <Pressable
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons
+              name="chevron-back"
+              size={26}
+              color={BLUE}
+            />
+          </Pressable>
 
-                  <Text style={styles.description}>
-                    {doctor.specialty}
-                  </Text>
+          <Text style={styles.title}>
+            {t('doctorProfile')}
+          </Text>
 
-                  <Text style={styles.description}>
-                    {doctor.clinic}
-                  </Text>
-                </View>
+        </View>
 
-                <Ionicons
-                  name="chevron-forward"
-                  size={20}
-                  color={BLUE}
-                />
-              </Pressable>
-            ))}
-          </>
-        ) : (
-          <>
-            <View style={styles.profile}>
+        {!doctor ? (
 
-              {selectedDoctor.image ? (
-                <Image
-                  source={{
-                    uri: selectedDoctor.image,
-                  }}
-                  style={styles.avatar}
-                />
-              ) : (
-                <View style={styles.avatar}>
-                  <Ionicons
-                    name="person-outline"
-                    size={60}
-                    color={BLUE}
-                  />
-                </View>
-              )}
+          doctors.map(item => (
+
+            <Pressable
+              key={item.id}
+              style={styles.card}
+              onPress={() =>
+                setSelectedDoctor(item)
+              }
+            >
 
               <Text style={styles.name}>
-                {selectedDoctor.name}
-              </Text>
-
-              <Text style={styles.specialty}>
-                {selectedDoctor.specialty}
+                {item.name}
               </Text>
 
               <Text style={styles.description}>
-                {selectedDoctor.experience} years experience
+                {item.specialty}
               </Text>
 
-              <View style={styles.row}>
-                <Ionicons
-                  name="star"
-                  size={20}
-                  color="#F5A623"
-                />
+            </Pressable>
 
-                <Text style={styles.description}>
-                  {selectedDoctor.rating ?? 'No rating'}
-                </Text>
-              </View>
-            </View>
+          ))
+
+        ) : (
+
+          <>
+
+            <DoctorAvatar image={doctor.image} />
+
+            <Text style={styles.centerName}>
+              {doctor.name}
+            </Text>
+
+            <Text style={styles.centerText}>
+              {doctor.specialty}
+            </Text>
 
             <View style={styles.card}>
+
               <Text style={styles.heading}>
-                Clinic Information
+                {t('aboutDoctor')}
               </Text>
 
               <Text style={styles.description}>
-                {selectedDoctor.clinic}
+                {t('experience')}:
+                {' '}{doctor.experience}
+                {' '}{t('years')}
               </Text>
 
               <Text style={styles.description}>
-                {selectedDoctor.address}
+                {t('rating')}:
+                {' '}
+                {doctor.rating ?? t('noRating')}
               </Text>
 
               <Text style={styles.description}>
-                {selectedDoctor.city}
+                {t('clinic')}: {doctor.clinic}
               </Text>
-            </View>
 
-            <View style={styles.card}>
-              <Text style={styles.heading}>
-                Consultation Price
+              <Text style={styles.description}>
+                {t('address')}: {doctor.address}
               </Text>
 
               <Text style={styles.price}>
-                {selectedDoctor.price !== null
-                  ? `${selectedDoctor.price.toLocaleString('ru-RU')} ₸`
-                  : 'Price on request'}
+                {doctor.price !== null
+                  ? `${doctor.price.toLocaleString()} ₸`
+                  : t('priceOnRequest')}
               </Text>
+
             </View>
 
-            <View style={styles.actions}>
-              <Pressable
-                style={styles.action}
-                onPress={() =>
-                  toggleFavorite(selectedDoctor.id)
+            <Pressable
+              style={styles.secondaryButton}
+              onPress={() => {
+                void toggleFavorite(doctor.id);
+              }}
+            >
+
+              <Ionicons
+                name={
+                  isFavorite(doctor.id)
+                    ? 'heart'
+                    : 'heart-outline'
                 }
-              >
-                <Ionicons
-                  name={
-                    isFavorite(selectedDoctor.id)
-                      ? 'heart'
-                      : 'heart-outline'
-                  }
-                  size={25}
-                  color={
-                    isFavorite(selectedDoctor.id)
-                      ? '#E54865'
-                      : BLUE
-                  }
-                />
+                color={BLUE}
+                size={24}
+              />
 
-                <Text style={styles.actionText}>
-                  Favorite
-                </Text>
-              </Pressable>
+              <Text style={styles.link}>
+                {t(
+                  isFavorite(doctor.id)
+                    ? 'removeFavorite'
+                    : 'addFavorite'
+                )}
+              </Text>
 
-              <Pressable
-                style={styles.action}
-                onPress={() =>
-                  navigation.navigate('Message', {
-                    doctorId: selectedDoctor.id,
-                  })
-                }
-              >
-                <Ionicons
-                  name="chatbubble-outline"
-                  size={25}
-                  color={BLUE}
-                />
+            </Pressable>
 
-                <Text style={styles.actionText}>
-                  Message
-                </Text>
-              </Pressable>
-            </View>
+            {!!error && (
+              <Text style={styles.error}>
+                {t(error)}
+              </Text>
+            )}
 
-            <PillButton
-              title="Book Appointment (Demo)"
+            <Pressable
+              style={styles.secondaryButton}
+              onPress={() =>
+                navigation.navigate('Message', {
+                  doctorId: doctor.id,
+                })
+              }
+            >
+
+              <Ionicons
+                name="chatbubble-outline"
+                size={22}
+                color={BLUE}
+              />
+
+              <Text style={styles.link}>
+                {t('messages')}
+              </Text>
+
+            </Pressable>
+
+            <Pressable
+              style={styles.button}
               onPress={() =>
                 navigation.navigate('Schedule')
               }
-            />
+            >
+
+              <Text style={styles.buttonText}>
+                {t('bookAppointmentDemo')}
+              </Text>
+
+            </Pressable>
+
+            <Pressable
+              style={styles.secondaryButton}
+              onPress={() => setSelectedDoctor(null)}
+            >
+
+              <Text style={styles.link}>
+                {t('changeDoctor')}
+              </Text>
+
+            </Pressable>
+
           </>
+
         )}
+
       </ScrollView>
 
       <BottomNav active={2} />
+
     </View>
   );
 }
 
-// SCHEDULE
+// SCHEDULE SCREEN
 
 export function ScheduleScreen() {
+
   const navigation = useNavigation<any>();
+
+  const { t } = useTranslation();
+
+  const { doctors } = useDoctors();
+
+  const { profile } = useProfile();
 
   const {
     selectedDoctor,
@@ -286,778 +263,612 @@ export function ScheduleScreen() {
     setBooking,
   } = useBooking();
 
-  const {
-    toggleFavorite,
-    isFavorite,
-  } = useFavorites();
-
-  const [offset, setOffset] = useState(0);
-
-  const [selectedDate, setSelectedDate] =
-    useState<Date | null>(null);
-
-  const [time, setTime] =
-    useState<string | null>(null);
-
-  const [name, setName] = useState('');
-  const [age, setAge] = useState('');
-  const [gender, setGender] = useState('');
-  const [description, setDescription] = useState('');
-
-  // Dynamic calendar
-
-  const dates = Array.from(
-    { length: 6 },
-    (_, index) => {
-      const date = new Date();
-
-      date.setHours(0, 0, 0, 0);
-
-      date.setDate(
-        date.getDate() + 1 + offset + index
-      );
-
-      return date;
-    }
+  const doctor = doctors.find(
+    item => item.id === selectedDoctor?.id
   );
 
-  const validAge =
-    /^\d{1,3}$/.test(age) &&
-    Number(age) > 0 &&
-    Number(age) <= 120;
+  const doctorId = doctor?.id;
 
-  const valid =
-    selectedDoctor !== null &&
-    selectedDate !== null &&
-    time !== null &&
-    name.trim().length >= 2 &&
-    validAge &&
-    gender !== '';
+  const [schedules, setSchedules] =
+    useState<DoctorSchedule[]>([]);
 
-  const handleBooking = () => {
-    if (
-      !valid ||
-      !selectedDoctor ||
-      !selectedDate ||
-      !time
-    ) {
+  const [selectedDate, setSelectedDate] =
+    useState('');
+
+  const [selectedSlot, setSelectedSlot] =
+    useState<DoctorSchedule | null>(null);
+
+  const [loading, setLoading] =
+    useState(false);
+
+  const [error, setError] =
+    useState('');
+
+  const [reload, setReload] =
+    useState(0);
+
+  // LOAD SCHEDULE FROM POSTGRESQL
+
+  useEffect(() => {
+
+    let active = true;
+
+    setSchedules([]);
+    setSelectedDate('');
+    setSelectedSlot(null);
+    setError('');
+
+    if (!doctorId) {
+      setLoading(false);
       return;
     }
 
+    const loadSchedules = async () => {
+
+      try {
+
+        setLoading(true);
+
+        const result =
+          await fetchDoctorSchedules(doctorId);
+
+        if (!active) return;
+
+        setSchedules(result);
+
+        if (result.length > 0) {
+
+          setSelectedDate(
+            result[0].appointment_date.slice(0, 10)
+          );
+
+        }
+
+      } catch (err) {
+
+        console.error('Schedule error:', err);
+
+        if (active) {
+          setError('scheduleLoadFailed');
+        }
+
+      } finally {
+
+        if (active) {
+          setLoading(false);
+        }
+
+      }
+    };
+
+    void loadSchedules();
+
+    return () => {
+      active = false;
+    };
+
+  }, [doctorId, reload]);
+
+  const dates = Array.from(
+    new Set(
+      schedules.map(
+        item => item.appointment_date.slice(0, 10)
+      )
+    )
+  );
+
+  const availableSlots = schedules.filter(
+    item =>
+      item.doctor_id === doctorId &&
+      item.appointment_date.slice(0, 10)
+        === selectedDate &&
+      item.is_available
+  );
+
+  const formatDate = (value: string) => {
+
+    const [year, month, day] =
+      value.slice(0, 10).split('-');
+
+    return `${day}/${month}/${year}`;
+
+  };
+
+  // CREATE BOOKING DRAFT
+
+  const handleBooking = () => {
+
+    if (
+      !doctor ||
+      !selectedSlot ||
+      selectedSlot.doctor_id !== doctor.id ||
+      !availableSlots.some(
+        item => item.id === selectedSlot.id
+      ) ||
+      loading ||
+      doctor.price === null
+    ) {
+
+      setError('selectDateAndTime');
+
+      return;
+
+    }
+
     setBooking({
-      id: Date.now().toString(),
 
-      doctor: selectedDoctor,
+      id: `demo-${Date.now()}`,
 
-      date: selectedDate.toLocaleDateString(
-        'en-GB'
-      ),
+      doctor,
 
-      time,
+      scheduleId: selectedSlot.id,
 
-      patientName: name.trim(),
+      date: formatDate(selectedDate),
 
-      age,
+      time: selectedSlot.start_time.slice(0, 5),
 
-      gender,
+      patientName: profile.name || 'Demo Patient',
 
-      description: description.trim(),
+      age: '',
 
-      price: selectedDoctor.price,
+      gender: '',
+
+      description: '',
+
+      price: doctor.price,
 
       status: 'pending',
+
     });
 
     navigation.navigate('PaymentMethod');
+
   };
 
   return (
     <View style={styles.container}>
 
-      {/* Header */}
-
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => {
-            if (navigation.canGoBack()) {
-              navigation.goBack();
-            } else {
-              navigation.navigate('DoctorProfile');
-            }
-          }}
-        >
-          <Ionicons
-            name="chevron-back"
-            size={26}
-            color={BLUE}
-          />
-        </Pressable>
-
-        <Text style={styles.headerTitle}>
-          Schedule
-        </Text>
-
-        {selectedDoctor && (
-          <>
-            <Pressable
-              style={styles.iconButton}
-              onPress={() =>
-                navigation.navigate('Message', {
-                  doctorId: selectedDoctor.id,
-                })
-              }
-            >
-              <Ionicons
-                name="chatbubble-outline"
-                size={21}
-                color={BLUE}
-              />
-            </Pressable>
-
-            <Pressable
-              style={styles.iconButton}
-              onPress={() =>
-                toggleFavorite(selectedDoctor.id)
-              }
-            >
-              <Ionicons
-                name={
-                  isFavorite(selectedDoctor.id)
-                    ? 'heart'
-                    : 'heart-outline'
-                }
-                size={22}
-                color={
-                  isFavorite(selectedDoctor.id)
-                    ? '#E54865'
-                    : BLUE
-                }
-              />
-            </Pressable>
-          </>
-        )}
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
       >
 
-        {/* Demo warning */}
+        <View style={styles.header}>
 
-        <View style={styles.notice}>
-          <Ionicons
-            name="information-circle-outline"
-            size={22}
-            color={BLUE}
-          />
+          <Pressable
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons
+              name="chevron-back"
+              size={26}
+              color={BLUE}
+            />
+          </Pressable>
 
-          <Text style={styles.noticeText}>
-            Demo booking. Dates and times are
-            examples, not actual clinic availability.
-            Use fictional patient information.
+          <Text style={styles.title}>
+            {t('schedule')}
           </Text>
+
         </View>
 
-        {/* Selected doctor */}
+        {!doctor ? (
 
-        {selectedDoctor ? (
-          <View style={styles.card}>
-
-            <Text style={styles.doctorName}>
-              {selectedDoctor.name}
-            </Text>
-
-            <Text style={styles.specialty}>
-              {selectedDoctor.specialty}
-            </Text>
-
-            <Text style={styles.description}>
-              {selectedDoctor.clinic}
-            </Text>
-
-            <Text style={styles.description}>
-              {selectedDoctor.address}
-            </Text>
-
-            <Text style={styles.price}>
-              {selectedDoctor.price !== null
-                ? `${selectedDoctor.price.toLocaleString('ru-RU')} ₸`
-                : 'Price on request'}
-            </Text>
-
-            <Pressable
-              onPress={() =>
-                navigation.navigate('DoctorProfile')
-              }
-            >
-              <Text style={styles.link}>
-                Change Doctor
-              </Text>
-            </Pressable>
-
-          </View>
-        ) : (
           <>
+
             <Text style={styles.heading}>
-              Select Doctor
+              {t('selectDoctor')}
             </Text>
 
-            {doctors.map((doctor) => (
+            {doctors.map(item => (
+
               <Pressable
-                key={doctor.id}
-                style={styles.doctorCard}
+                key={item.id}
+                style={styles.card}
                 onPress={() =>
-                  setSelectedDoctor(doctor)
+                  setSelectedDoctor(item)
                 }
               >
-                <Text style={styles.doctorName}>
-                  {doctor.name}
+
+                <Text style={styles.name}>
+                  {item.name}
                 </Text>
 
-                <Ionicons
-                  name="chevron-forward"
-                  size={20}
-                  color={BLUE}
-                />
+                <Text style={styles.description}>
+                  {item.specialty}
+                </Text>
+
               </Pressable>
+
             ))}
+
           </>
-        )}
 
-        {/* Calendar */}
+        ) : (
 
-        <View style={styles.monthRow}>
-          <Text style={styles.heading}>
-            {dates[0].toLocaleDateString(
-              'en-US',
-              {
-                month: 'long',
-                year: 'numeric',
-              }
-            )}
-          </Text>
+          <>
 
-          <View style={styles.row}>
-            <Pressable
-              disabled={offset === 0}
-              onPress={() =>
-                setOffset(
-                  Math.max(0, offset - 6)
-                )
-              }
-            >
-              <Ionicons
-                name="chevron-back"
-                size={24}
-                color={
-                  offset === 0
-                    ? '#B4C5FF'
-                    : BLUE
-                }
-              />
-            </Pressable>
+            <View style={styles.card}>
 
-            <Pressable
-              onPress={() =>
-                setOffset(offset + 6)
-              }
-            >
-              <Ionicons
-                name="chevron-forward"
-                size={24}
+              <Text style={styles.name}>
+                {doctor.name}
+              </Text>
+
+              <Text style={styles.description}>
+                {doctor.specialty}
+              </Text>
+
+              <Text style={styles.description}>
+                {doctor.clinic}
+              </Text>
+
+              <Pressable
+                onPress={() => {
+
+                  setSelectedDoctor(null);
+
+                  setSelectedSlot(null);
+
+                }}
+              >
+                <Text style={styles.link}>
+                  {t('changeDoctor')}
+                </Text>
+              </Pressable>
+
+            </View>
+
+            <Text style={styles.notice}>
+              {t('demoBookingNotice')}
+            </Text>
+
+            {loading ? (
+
+              <ActivityIndicator
+                size="large"
                 color={BLUE}
               />
-            </Pressable>
-          </View>
-        </View>
 
-        <View style={styles.calendar}>
-          {dates.map((date) => {
-            const active =
-              selectedDate?.getTime() ===
-              date.getTime();
+            ) : (
 
-            return (
-              <Pressable
-                key={date.toISOString()}
-                onPress={() => {
-                  setSelectedDate(date);
-                  setTime(null);
-                }}
-                style={[
-                  styles.day,
-                  active && styles.active,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.dayText,
-                    active && styles.white,
-                  ]}
-                >
-                  {date.toLocaleDateString(
-                    'en-US',
-                    { weekday: 'short' }
-                  )}
+              <>
+
+                <Text style={styles.heading}>
+                  {t('selectDate')}
                 </Text>
 
-                <Text
-                  style={[
-                    styles.dayNumber,
-                    active && styles.white,
-                  ]}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
                 >
-                  {date.getDate()}
+
+                  {dates.map(date => (
+
+                    <Pressable
+                      key={date}
+                      onPress={() => {
+
+                        setSelectedDate(date);
+
+                        setSelectedSlot(null);
+
+                      }}
+                      style={[
+                        styles.dateButton,
+                        selectedDate === date &&
+                          styles.active,
+                      ]}
+                    >
+
+                      <Text style={[
+                        styles.optionText,
+                        selectedDate === date &&
+                          styles.white,
+                      ]}>
+                        {formatDate(date)}
+                      </Text>
+
+                    </Pressable>
+
+                  ))}
+
+                </ScrollView>
+
+                <Text style={styles.heading}>
+                  {t('availableTime')}
                 </Text>
 
-                <Text
-                  style={[
-                    styles.dayText,
-                    active && styles.white,
-                  ]}
+                <View style={styles.slots}>
+
+                  {availableSlots.map(slot => (
+
+                    <Pressable
+                      key={slot.id}
+                      onPress={() =>
+                        setSelectedSlot(slot)
+                      }
+                      style={[
+                        styles.timeButton,
+                        selectedSlot?.id === slot.id &&
+                          styles.active,
+                      ]}
+                    >
+
+                      <Text style={[
+                        styles.optionText,
+                        selectedSlot?.id === slot.id &&
+                          styles.white,
+                      ]}>
+                        {slot.start_time.slice(0, 5)}
+                      </Text>
+
+                    </Pressable>
+
+                  ))}
+
+                </View>
+
+                {availableSlots.length === 0 && (
+
+                  <Text style={styles.description}>
+                    {t('noAvailableSlots')}
+                  </Text>
+
+                )}
+
+                <Pressable
+                  style={styles.secondaryButton}
+                  onPress={() =>
+                    setReload(value => value + 1)
+                  }
                 >
-                  {date.toLocaleDateString(
-                    'en-US',
-                    { month: 'short' }
-                  )}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
 
-        {/* Time */}
+                  <Ionicons
+                    name="refresh"
+                    size={20}
+                    color={BLUE}
+                  />
 
-        <Text style={styles.heading}>
-          Demo Time Slots
-        </Text>
+                  <Text style={styles.link}>
+                    {t('refresh')}
+                  </Text>
 
-        <View style={styles.timeGrid}>
-          {times.map((item) => (
+                </Pressable>
+
+              </>
+
+            )}
+
+            <View style={styles.card}>
+
+              <Text style={styles.heading}>
+                {t('bookingFor')}
+              </Text>
+
+              <Text style={styles.name}>
+                {profile.name || 'Demo Patient'}
+              </Text>
+
+              <Text style={styles.price}>
+                {doctor.price === null
+                  ? t('priceOnRequest')
+                  : `${doctor.price.toLocaleString()} ₸`}
+              </Text>
+
+            </View>
+
+            {!!error && (
+              <Text style={styles.error}>
+                {t(error)}
+              </Text>
+            )}
+
             <Pressable
-              key={item}
-              disabled={!selectedDate}
-              onPress={() => setTime(item)}
+              onPress={handleBooking}
+              disabled={
+                loading ||
+                !selectedSlot ||
+                doctor.price === null
+              }
               style={[
-                styles.timeButton,
-                time === item && styles.active,
-                !selectedDate && {
-                  opacity: 0.5,
-                },
+                styles.button,
+                (
+                  loading ||
+                  !selectedSlot ||
+                  doctor.price === null
+                ) && { opacity: 0.5 },
               ]}
             >
-              <Text
-                style={[
-                  styles.dayText,
-                  time === item && styles.white,
-                ]}
-              >
-                {item}
+
+              <Text style={styles.buttonText}>
+                {t('continuePayment')}
               </Text>
+
             </Pressable>
-          ))}
-        </View>
 
-        {/* Patient information */}
+          </>
 
-        <Text style={styles.heading}>
-          Demo Patient Details
-        </Text>
-
-        <Text style={styles.label}>
-          Full Name
-        </Text>
-
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="Test Patient"
-          placeholderTextColor="#8798B7"
-          style={styles.input}
-        />
-
-        <Text style={styles.label}>
-          Age
-        </Text>
-
-        <TextInput
-          value={age}
-          onChangeText={setAge}
-          placeholder="Age"
-          placeholderTextColor="#8798B7"
-          keyboardType="number-pad"
-          maxLength={3}
-          style={styles.input}
-        />
-
-        {age.length > 0 && !validAge && (
-          <Text style={styles.error}>
-            Enter a valid age.
-          </Text>
         )}
-
-        <Text style={styles.label}>
-          Gender
-        </Text>
-
-        <View style={styles.genderRow}>
-          {['Male', 'Female', 'Other'].map(
-            (item) => (
-              <Pressable
-                key={item}
-                onPress={() => setGender(item)}
-                style={[
-                  styles.genderButton,
-                  gender === item &&
-                    styles.active,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.dayText,
-                    gender === item &&
-                      styles.white,
-                  ]}
-                >
-                  {item}
-                </Text>
-              </Pressable>
-            )
-          )}
-        </View>
-
-        <Text style={styles.label}>
-          Test appointment note (optional)
-        </Text>
-
-        <TextInput
-          value={description}
-          onChangeText={setDescription}
-          placeholder="Demo consultation"
-          placeholderTextColor="#8798B7"
-          multiline
-          maxLength={300}
-          style={[
-            styles.input,
-            styles.textArea,
-          ]}
-        />
-
-        {/* Booking summary */}
-
-        {selectedDate && time && (
-          <View style={styles.card}>
-            <Text style={styles.heading}>
-              Selected Appointment
-            </Text>
-
-            <Text style={styles.description}>
-              Date: {selectedDate.toLocaleDateString('en-GB')}
-            </Text>
-
-            <Text style={styles.description}>
-              Time: {time}
-            </Text>
-
-            <Text style={styles.description}>
-              Doctor: {selectedDoctor?.name ?? 'Not selected'}
-            </Text>
-
-            <Text style={styles.price}>
-              {selectedDoctor?.price != null
-                ? `${selectedDoctor.price.toLocaleString('ru-RU')} ₸`
-                : 'Price on request'}
-            </Text>
-          </View>
-        )}
-
-        <PillButton
-          title="Continue to Demo Payment"
-          disabled={!valid}
-          onPress={handleBooking}
-        />
 
       </ScrollView>
 
       <BottomNav active={3} />
+
     </View>
   );
 }
 
+// STYLES
+
 const styles = StyleSheet.create({
+
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
 
+  content: {
+    width: '100%',
+    maxWidth: 550,
+    alignSelf: 'center',
+    padding: 22,
+    paddingTop: 40,
+    paddingBottom: 30,
+  },
+
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 18,
-    gap: 10,
-  },
-
-  headerTitle: {
-    flex: 1,
-    fontSize: 20,
-    color: BLUE,
-    fontWeight: '800',
-  },
-
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: LIGHT,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  content: {
-    width: '100%',
-    maxWidth: 650,
-    alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 25,
+    gap: 12,
+    marginBottom: 30,
   },
 
   title: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: INK,
-    marginBottom: 20,
-  },
-
-  profile: {
-    alignItems: 'center',
-    marginBottom: 24,
-    gap: 10,
+    fontSize: 22,
+    fontWeight: '700',
+    color: BLUE,
   },
 
   avatar: {
-    width: 115,
-    height: 115,
-    borderRadius: 58,
-    backgroundColor: LIGHT,
-    alignItems: 'center',
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    backgroundColor: '#E8EEFF',
     justifyContent: 'center',
-  },
-
-  smallAvatar: {
-    width: 55,
-    height: 55,
-    borderRadius: 28,
-    backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    justifyContent: 'center',
+    alignSelf: 'center',
+    overflow: 'hidden',
   },
 
-  name: {
-    fontSize: 23,
-    fontWeight: '800',
-    textAlign: 'center',
-    color: INK,
-  },
-
-  specialty: {
-    color: BLUE,
-    fontSize: 15,
-    fontWeight: '600',
-    marginVertical: 5,
-  },
-
-  doctorCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: SOFT,
-    padding: 15,
-    borderRadius: 18,
-    marginBottom: 12,
-    gap: 12,
-    justifyContent: 'space-between',
-  },
-
-  doctorName: {
-    flexShrink: 1,
-    fontSize: 16,
-    fontWeight: '800',
-    color: INK,
+  avatarImage: {
+    width: 110,
+    height: 110,
   },
 
   card: {
-    backgroundColor: SOFT,
+    backgroundColor: '#E8EEFF',
     borderRadius: 20,
     padding: 18,
-    marginBottom: 18,
-    gap: 6,
+    marginBottom: 15,
   },
 
-  heading: {
-    color: BLUE,
+  name: {
+    color: '#18213D',
     fontSize: 17,
-    fontWeight: '800',
-    marginBottom: 10,
+    fontWeight: '700',
+  },
+
+  centerName: {
+    color: '#18213D',
+    fontSize: 22,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 15,
+  },
+
+  centerText: {
+    color: '#64748B',
+    textAlign: 'center',
+    marginTop: 8,
+    marginBottom: 25,
   },
 
   description: {
     color: '#64748B',
     fontSize: 14,
     lineHeight: 21,
+    marginTop: 7,
+  },
+
+  heading: {
+    color: '#18213D',
+    fontSize: 18,
+    fontWeight: '700',
+    marginVertical: 16,
   },
 
   price: {
     color: BLUE,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
-    marginTop: 8,
+    marginTop: 15,
+  },
+
+  button: {
+    backgroundColor: BLUE,
+    borderRadius: 27,
+    padding: 17,
+    alignItems: 'center',
+    marginTop: 15,
+  },
+
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+
+  secondaryButton: {
+    backgroundColor: '#E8EEFF',
+    borderRadius: 25,
+    padding: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
   },
 
   link: {
     color: BLUE,
     fontWeight: '700',
-    marginTop: 10,
-  },
-
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-
-  actions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 20,
-  },
-
-  action: {
-    flex: 1,
-    backgroundColor: SOFT,
-    padding: 16,
-    borderRadius: 18,
-    alignItems: 'center',
-    gap: 6,
-  },
-
-  actionText: {
-    color: BLUE,
-    fontWeight: '700',
+    marginVertical: 5,
   },
 
   notice: {
-    flexDirection: 'row',
-    backgroundColor: SOFT,
-    padding: 12,
-    borderRadius: 14,
-    marginBottom: 16,
-    gap: 8,
-  },
-
-  noticeText: {
-    flex: 1,
-    color: BLUE,
+    color: '#64748B',
     fontSize: 12,
     lineHeight: 18,
+    marginBottom: 15,
   },
 
-  monthRow: {
+  slots: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 20,
+  },
+
+  dateButton: {
+    backgroundColor: '#E8EEFF',
+    padding: 15,
+    borderRadius: 18,
+    marginRight: 10,
+  },
+
+  timeButton: {
+    width: '30%',
+    paddingVertical: 14,
+    backgroundColor: '#E8EEFF',
+    borderRadius: 18,
     alignItems: 'center',
-    marginBottom: 12,
-  },
-
-  calendar: {
-    flexDirection: 'row',
-    gap: 6,
-    marginBottom: 24,
-  },
-
-  day: {
-    flex: 1,
-    borderRadius: 17,
-    backgroundColor: LIGHT,
-    paddingVertical: 13,
-    alignItems: 'center',
-    gap: 4,
-  },
-
-  dayText: {
-    color: BLUE,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-
-  dayNumber: {
-    color: BLUE,
-    fontSize: 20,
-    fontWeight: '800',
   },
 
   active: {
     backgroundColor: BLUE,
   },
 
+  optionText: {
+    color: BLUE,
+    fontWeight: '700',
+  },
+
   white: {
     color: '#FFFFFF',
   },
 
-  timeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 9,
-    marginBottom: 25,
-  },
-
-  timeButton: {
-    width: '31.5%',
-    backgroundColor: LIGHT,
-    borderRadius: 25,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-
-  label: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: INK,
-    marginBottom: 8,
-  },
-
-  input: {
-    backgroundColor: LIGHT,
-    borderRadius: 14,
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    fontSize: 15,
-    color: INK,
-    marginBottom: 18,
-  },
-
-  textArea: {
-    minHeight: 100,
-    textAlignVertical: 'top',
-  },
-
-  genderRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 20,
-  },
-
-  genderButton: {
-    flex: 1,
-    backgroundColor: LIGHT,
-    borderRadius: 25,
-    alignItems: 'center',
-    paddingVertical: 11,
-  },
-
   error: {
     color: '#DC2626',
-    fontSize: 12,
-    marginBottom: 15,
+    marginVertical: 12,
   },
+
 });

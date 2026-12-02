@@ -14,8 +14,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import { Page, S, C, Back } from './ui';
-import { searchDoctors } from '../../data/doctors';
+import { Doctor } from '../../data/doctors';
+import { useDoctors } from '../../context/DoctorsContext';
 import { useFavorites } from '../../context/FavoritesContext';
+
+import DoctorAvatar from '../../components/dermacare/DoctorAvatar';
+
 
 type Props = {
   onBack?: () => void;
@@ -54,11 +58,13 @@ export default function DoctorsScreen({
     isFavorite,
   } = useFavorites();
 
-  const filteredDoctors = searchDoctors(query).filter(
-    (doctor) =>
-      gender === 'all' ||
-      doctor.gender === gender
-  );
+  const { doctors, searchDoctors } = useDoctors();
+
+const filteredDoctors = searchDoctors(query).filter(
+  (doctor) =>
+    gender === 'all' ||
+    doctor.gender === gender
+);
 
   return (
     <Page>
@@ -157,20 +163,10 @@ export default function DoctorsScreen({
 
             {/* Doctor photo */}
 
-            {doctor.image ? (
-              <Image
-                source={{ uri: doctor.image }}
-                style={styles.avatar}
-              />
-            ) : (
-              <View style={styles.avatar}>
-                <Ionicons
-                  name="person-outline"
-                  size={35}
-                  color={C.blue}
-                />
-              </View>
-            )}
+            <DoctorAvatar
+  image={doctor.image}
+  size={75}
+/>
 
             {/* Doctor information */}
 
@@ -234,30 +230,17 @@ export default function DoctorsScreen({
             {/* Favorite button */}
 
             <Pressable
-              accessibilityLabel={
-                isFavorite(doctor.id)
-                  ? t('removeFavorite')
-                  : t('addFavorite')
-              }
-              onPress={() =>
-                toggleFavorite(doctor.id)
-              }
-              style={styles.heart}
-            >
-              <Ionicons
-                name={
-                  isFavorite(doctor.id)
-                    ? 'heart'
-                    : 'heart-outline'
-                }
-                size={25}
-                color={
-                  isFavorite(doctor.id)
-                    ? '#E54865'
-                    : C.blue
-                }
-              />
-            </Pressable>
+  onPress={() => {
+    void toggleFavorite(doctor.id);
+  }}
+  hitSlop={10}
+>
+  <Ionicons
+    name={isFavorite(doctor.id) ? 'heart' : 'heart-outline'}
+    size={25}
+    color="#2463FF"
+  />
+</Pressable>
 
           </View>
 

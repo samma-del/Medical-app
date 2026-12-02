@@ -1,187 +1,320 @@
 
-import React, { useState } from 'react';
+import React from 'react';
+
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  TextInput, Alert, ScrollView
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  StyleSheet,
 } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
+
+import { useBooking } from '../../context/BookingContext';
 
 type Props = {
   onBack?: () => void;
-  onSave?: (name: string, lastFour: string) => void;
+  onSave?: (
+    name: string,
+    lastFour: string
+  ) => void;
 };
 
-export default function AddCard({ onBack, onSave }: Props) {
-  const [name, setName] = useState('');
-  const [number, setNumber] = useState('');
-  const [expiry, setExpiry] = useState('');
-  const [cvv, setCvv] = useState('');
+const BLUE = '#2864F6';
 
-  const formatNumber = (value: string) => {
-    const digits = value.replace(/\D/g, '').slice(0, 16);
-    setNumber(digits.replace(/(.{4})/g, '$1 ').trim());
-  };
+export default function AddCard({
+  onBack,
+  onSave,
+}: Props) {
+  const { t } = useTranslation();
 
-  const formatExpiry = (value: string) => {
-    const digits = value.replace(/\D/g, '').slice(0, 4);
-    setExpiry(
-      digits.length > 2
-        ? digits.slice(0, 2) + '/' + digits.slice(2)
-        : digits
-    );
-  };
+  const {
+    booking,
+    setPaymentMethod,
+  } = useBooking();
+
+  const validBooking =
+    booking !== null &&
+    booking.status === 'pending' &&
+    booking.price !== null;
 
   const handleSave = () => {
-    const digits = number.replace(/\s/g, '');
-    const [month, year] = expiry.split('/').map(Number);
-    const now = new Date();
-    const currentYear = now.getFullYear() % 100;
-    const currentMonth = now.getMonth() + 1;
+    if (!validBooking) return;
 
-    const validExpiry =
-      expiry.length === 5 &&
-      month >= 1 && month <= 12 &&
-      (year > currentYear ||
-        (year === currentYear && month >= currentMonth));
+    setPaymentMethod('card');
 
-    if (!name.trim() || digits.length < 13 ||
-        !validExpiry || cvv.length < 3) {
-      Alert.alert('Invalid Details', 'Please check your card information.');
-      return;
-    }
-
-    onSave?.(name.trim(), digits.slice(-4));
-    setCvv('');
-    Alert.alert('Success', 'Demo card information accepted.');
+    onSave?.('DEMO CARD', '0000');
   };
 
   return (
     <View style={styles.container}>
+
+      {/* HEADER */}
+
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack}>
-          <Text style={styles.back}>‹</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Add Card</Text>
+        <Pressable onPress={onBack}>
+          <Ionicons
+            name="chevron-back"
+            size={27}
+            color={BLUE}
+          />
+        </Pressable>
+
+        <Text style={styles.title}>
+          {t('addCard')}
+        </Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+      >
+
+        {/* DEMO CARD */}
+
         <View style={styles.card}>
-          <Text style={styles.chip}>▤</Text>
+          <View style={styles.cardHeader}>
+            <Text style={styles.bankName}>
+              Skin First
+            </Text>
+
+            <Ionicons
+              name="card-outline"
+              size={35}
+              color="#FFFFFF"
+            />
+          </View>
+
+          <View style={styles.chip} />
+
           <Text style={styles.cardNumber}>
-            {number || '0000 0000 0000 0000'}
+            •••• •••• •••• 0000
           </Text>
-          <View style={styles.cardBottom}>
+
+          <View style={styles.cardFooter}>
             <View>
-              <Text style={styles.cardLabel}>Card Holder Name</Text>
-              <Text style={styles.cardValue}>{name || 'John Doe'}</Text>
+              <Text style={styles.cardLabel}>
+                {t('cardholder')}
+              </Text>
+
+              <Text style={styles.cardValue}>
+                DEMO CARD
+              </Text>
             </View>
-            <View>
-              <Text style={styles.cardLabel}>Expiry Date</Text>
-              <Text style={styles.cardValue}>{expiry || '04/28'}</Text>
-            </View>
+
+            <Text style={styles.cardValue}>
+              DEMO
+            </Text>
           </View>
         </View>
 
-        <Text style={styles.label}>Card Holder Name</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="John Doe"
-          placeholderTextColor="#91A7E9"
-          value={name}
-          onChangeText={setName}
-          autoCapitalize="words"
-        />
+        {/* NOTICE */}
 
-        <Text style={styles.label}>Card Number</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="0000 0000 0000 0000"
-          placeholderTextColor="#91A7E9"
-          keyboardType="number-pad"
-          value={number}
-          onChangeText={formatNumber}
-          maxLength={19}
-        />
+        <View style={styles.notice}>
+          <Ionicons
+            name="information-circle-outline"
+            size={24}
+            color={BLUE}
+          />
 
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <Text style={styles.label}>Expiry Date</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="MM/YY"
-              placeholderTextColor="#91A7E9"
-              keyboardType="number-pad"
-              value={expiry}
-              onChangeText={formatExpiry}
-              maxLength={5}
-            />
-          </View>
-          <View style={styles.half}>
-            <Text style={styles.label}>CVV</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="000"
-              placeholderTextColor="#91A7E9"
-              keyboardType="number-pad"
-              secureTextEntry
-              value={cvv}
-              onChangeText={value =>
-                setCvv(value.replace(/\D/g, '').slice(0, 4))
-              }
-              maxLength={4}
-            />
-          </View>
+          <Text style={styles.noticeText}>
+            {t('demoPaymentNotice')}
+          </Text>
         </View>
 
-        <TouchableOpacity style={styles.button} onPress={handleSave}>
-          <Text style={styles.buttonText}>Save Card</Text>
-        </TouchableOpacity>
+        <Text style={styles.heading}>
+          {t('demoCard')}
+        </Text>
+
+        <View style={styles.detail}>
+          <Text style={styles.label}>
+            {t('cardholder')}
+          </Text>
+
+          <Text style={styles.value}>
+            DEMO CARD
+          </Text>
+        </View>
+
+        <View style={styles.detail}>
+          <Text style={styles.label}>
+            {t('cardNumber')}
+          </Text>
+
+          <Text style={styles.value}>
+            •••• •••• •••• 0000
+          </Text>
+        </View>
+
+        {!validBooking && (
+          <Text style={styles.error}>
+            {t('noActiveBooking')}
+          </Text>
+        )}
+
+        <Pressable
+          disabled={!validBooking}
+          onPress={handleSave}
+          style={[
+            styles.button,
+            !validBooking && {
+              opacity: 0.4,
+            },
+          ]}
+        >
+          <Text style={styles.buttonText}>
+            {t('useDemoCard')}
+          </Text>
+        </Pressable>
+
       </ScrollView>
     </View>
   );
 }
 
-const BLUE = '#2864F6';
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+
   header: {
-    flexDirection: 'row', alignItems: 'center',
-    padding: 20, gap: 20
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 20,
+    gap: 12,
   },
-  back: { fontSize: 32, color: BLUE },
-  title: { fontSize: 20, color: BLUE, fontWeight: 'bold' },
-  content: { padding: 25, paddingBottom: 40, flexGrow: 1 },
+
+  title: {
+    color: BLUE,
+    fontSize: 22,
+    fontWeight: '800',
+  },
+
+  content: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    padding: 22,
+  },
+
   card: {
-    backgroundColor: '#4478FF', borderRadius: 18,
-    height: 190, padding: 22,
+    backgroundColor: BLUE,
+    borderRadius: 24,
+    padding: 24,
+    marginBottom: 24,
+    minHeight: 220,
+  },
+
+  cardHeader: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 30
+    alignItems: 'center',
   },
-  chip: { color: '#fff', fontSize: 26, alignSelf: 'flex-end' },
+
+  bankName: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '800',
+  },
+
+  chip: {
+    width: 48,
+    height: 36,
+    backgroundColor: '#C6D6FF',
+    borderRadius: 8,
+    marginTop: 25,
+  },
+
   cardNumber: {
-    color: '#fff', fontSize: 20,
-    letterSpacing: 2, fontWeight: 'bold'
+    color: '#FFFFFF',
+    fontSize: 23,
+    letterSpacing: 2,
+    marginVertical: 22,
   },
-  cardBottom: {
-    flexDirection: 'row', justifyContent: 'space-between'
+
+  cardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
   },
-  cardLabel: { color: '#DCE6FF', fontSize: 10 },
-  cardValue: { color: '#fff', fontSize: 13, marginTop: 5 },
+
+  cardLabel: {
+    color: '#DCE6FF',
+    fontSize: 11,
+    marginBottom: 5,
+  },
+
+  cardValue: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 15,
+  },
+
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8EEFF',
+    padding: 15,
+    borderRadius: 17,
+    gap: 10,
+    marginBottom: 25,
+  },
+
+  noticeText: {
+    flex: 1,
+    color: BLUE,
+    fontSize: 12,
+    lineHeight: 19,
+  },
+
+  heading: {
+    color: '#18213D',
+    fontWeight: '800',
+    fontSize: 20,
+    marginBottom: 18,
+  },
+
+  detail: {
+    backgroundColor: '#E8EEFF',
+    padding: 16,
+    borderRadius: 15,
+    marginBottom: 14,
+  },
+
   label: {
-    color: '#333', fontSize: 13,
-    fontWeight: 'bold', marginBottom: 8
+    color: '#64748B',
+    fontSize: 12,
+    marginBottom: 7,
   },
-  input: {
-    backgroundColor: '#EDF2FF', borderRadius: 25,
-    paddingHorizontal: 17, height: 46,
-    color: '#333', marginBottom: 22
+
+  value: {
+    color: '#18213D',
+    fontSize: 16,
+    fontWeight: '700',
   },
-  row: { flexDirection: 'row', gap: 15 },
-  half: { flex: 1 },
+
   button: {
-    backgroundColor: BLUE, borderRadius: 25,
-    padding: 15, alignItems: 'center',
-    marginTop: 45
+    backgroundColor: BLUE,
+    borderRadius: 30,
+    padding: 17,
+    alignItems: 'center',
+    marginVertical: 25,
   },
-  buttonText: { color: '#fff', fontWeight: 'bold' }
+
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+
+  error: {
+    color: '#DC2626',
+    textAlign: 'center',
+    marginTop: 12,
+  },
+
 });

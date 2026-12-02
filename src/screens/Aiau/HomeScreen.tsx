@@ -6,12 +6,20 @@ import {
   View,
   Pressable,
   StyleSheet,
+  Image,
 } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
 
+import { Ionicons } from '@expo/vector-icons';
+
 import { Page, S, C, Btn } from './ui';
-import { doctors } from '../../data/doctors';
+
+import { useDoctors } from '../../context/DoctorsContext';
+
+import { useProfile } from '../../context/ProfileContext';
+
+import DoctorAvatar from '../../components/dermacare/DoctorAvatar';
 
 type Props = {
   onDoctors?: () => void;
@@ -19,13 +27,23 @@ type Props = {
   onDermacare?: () => void;
 };
 
-// Services
-
 const services = [
-  { icon: '✚', name: 'dermatology' },
-  { icon: '♡', name: 'skinCare' },
-  { icon: '☼', name: 'consultation' },
-  { icon: '✦', name: 'treatment' },
+  {
+    icon: '✚',
+    name: 'dermatology',
+  },
+  {
+    icon: '♡',
+    name: 'skinCare',
+  },
+  {
+    icon: '☼',
+    name: 'consultation',
+  },
+  {
+    icon: '✦',
+    name: 'treatment',
+  },
 ];
 
 export default function HomeScreen({
@@ -34,9 +52,15 @@ export default function HomeScreen({
   onDermacare,
 }: Props) {
 
-  // Подключение переводов
-
   const { t, i18n } = useTranslation();
+
+  const { profile } = useProfile();
+
+  const displayName =
+    profile.name.trim() || t('guestUser');
+
+  const initial =
+    displayName.charAt(0).toUpperCase();
 
   const locale =
     i18n.resolvedLanguage === 'kk'
@@ -45,36 +69,62 @@ export default function HomeScreen({
       ? 'ru-KZ'
       : 'en-US';
 
+      const {
+  doctors,
+  loading,
+  error,
+  refreshDoctors,
+} = useDoctors();
   return (
     <Page>
 
       {/* HEADER */}
 
-      <View style={[S.row, { marginBottom: 22 }]}>
-        <View>
+      <View style={styles.header}>
+
+        <View style={{ flex: 1 }}>
+
           <Text style={S.small}>
-            {t('goodMorning')}
+            {t('hello')}
           </Text>
 
-          <Text style={S.title}>
-            {t('appName')}
+          <Text style={styles.userName}>
+            {displayName}
           </Text>
+
+          <View style={styles.location}>
+
+            <Ionicons
+              name="location-outline"
+              size={15}
+              color={C.blue}
+            />
+
+            <Text style={S.small}>
+              {t('almatyKazakhstan')}
+            </Text>
+
+          </View>
+
         </View>
 
         <Pressable
           onPress={onProfile}
           style={styles.profile}
-          accessibilityLabel={t('profile')}
         >
+
           <Text style={styles.profileIcon}>
-            ☺
+            {initial}
           </Text>
+
         </Pressable>
+
       </View>
 
       {/* BANNER */}
 
       <View style={styles.banner}>
+
         <Text style={styles.bannerTitle}>
           {t('skinCareBanner')}
         </Text>
@@ -88,21 +138,25 @@ export default function HomeScreen({
           onPress={onDoctors}
           secondary
         />
+
       </View>
 
-      {/* OUR SERVICES */}
+      {/* SERVICES */}
 
       <Text style={styles.heading}>
         {t('ourServices')}
       </Text>
 
       <View style={styles.serviceGrid}>
+
         {services.map((service) => (
+
           <Pressable
             key={service.name}
             style={styles.serviceCard}
             onPress={onDoctors}
           >
+
             <Text style={styles.serviceIcon}>
               {service.icon}
             </Text>
@@ -110,32 +164,39 @@ export default function HomeScreen({
             <Text style={styles.serviceName}>
               {t(service.name)}
             </Text>
+
           </Pressable>
+
         ))}
+
       </View>
 
-      {/* TOP DOCTORS */}
+      {/* DOCTORS */}
 
-      <Text style={styles.heading}>
-        {t('topDoctors')}
-      </Text>
+      <View style={styles.sectionRow}>
+
+        <Text style={styles.heading}>
+          {t('topDoctors')}
+        </Text>
+
+        <Text style={styles.doctorCount}>
+          {doctors.length} · {t('doctors')}
+        </Text>
+
+      </View>
 
       {doctors.slice(0, 3).map((doctor) => (
+
         <Pressable
           key={doctor.id}
           style={styles.doctorCard}
           onPress={onDoctors}
         >
 
-          {/* Doctor avatar */}
-
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              ✚
-            </Text>
-          </View>
-
-          {/* Doctor information */}
+         <DoctorAvatar
+  image={doctor.image}
+  size={65}
+/>
 
           <View style={{ flex: 1 }}>
 
@@ -149,21 +210,29 @@ export default function HomeScreen({
 
             <Text style={S.small}>
               {t('experience')}:{' '}
-              {doctor.experience} {t('years')}
+              {doctor.experience}{' '}
+              {t('years')}
             </Text>
 
-            <Text style={S.small}>
-              {t('rating')}:{' '}
-              {doctor.rating !== null
-                ? doctor.rating.toFixed(1)
-                : t('noRating')}
-            </Text>
+            <View style={styles.ratingRow}>
+
+              <Ionicons
+                name="star"
+                size={14}
+                color="#F5A623"
+              />
+
+              <Text style={S.small}>
+                {doctor.rating ?? t('noRating')}
+              </Text>
+
+            </View>
 
             <Text style={S.small}>
               {doctor.clinic}
             </Text>
 
-            <Text style={S.small}>
+            <Text style={styles.price}>
               {doctor.price !== null
                 ? `${doctor.price.toLocaleString(locale)} ₸`
                 : t('priceOnRequest')}
@@ -171,14 +240,19 @@ export default function HomeScreen({
 
           </View>
 
-          <Text style={styles.arrow}>
-            ›
-          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={C.blue}
+          />
 
         </Pressable>
+
       ))}
 
-      {/* ALL DOCTORS */}
+      <Text style={styles.notice}>
+        {t('confirmClinicInformation')}
+      </Text>
 
       <Btn
         title={t('seeAllDoctors')}
@@ -191,33 +265,58 @@ export default function HomeScreen({
         onPress={onDermacare}
         style={styles.dermacareButton}
       >
+
+        <Ionicons
+          name="medical-outline"
+          size={22}
+          color="#FFFFFF"
+        />
+
         <Text style={styles.dermacareButtonText}>
-          {t('openDermacare', {
-            defaultValue: 'Open Dermacare',
-          })}
+          {t('openDermacare')}
         </Text>
+
       </Pressable>
 
     </Page>
   );
 }
 
-// STYLES
-
 const styles = StyleSheet.create({
 
-  profile: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: C.light,
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 15,
+    marginBottom: 25,
+  },
+
+  userName: {
+    color: C.ink,
+    fontSize: 25,
+    fontWeight: '800',
+    marginVertical: 5,
+  },
+
+  location: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+
+  profile: {
+    width: 55,
+    height: 55,
+    borderRadius: 28,
+    backgroundColor: C.light,
     justifyContent: 'center',
+    alignItems: 'center',
   },
 
   profileIcon: {
-    fontSize: 26,
     color: C.blue,
+    fontSize: 25,
+    fontWeight: '800',
   },
 
   banner: {
@@ -229,13 +328,14 @@ const styles = StyleSheet.create({
 
   bannerTitle: {
     color: '#FFFFFF',
-    fontSize: 21,
+    fontSize: 23,
     fontWeight: '800',
   },
 
   bannerText: {
     color: '#E4EBFF',
     marginTop: 8,
+    marginBottom: 12,
     lineHeight: 21,
   },
 
@@ -260,7 +360,6 @@ const styles = StyleSheet.create({
     paddingVertical: 25,
     paddingHorizontal: 8,
     alignItems: 'center',
-    justifyContent: 'center',
     marginBottom: 12,
   },
 
@@ -276,6 +375,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
+  sectionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+  },
+
+  doctorCount: {
+    fontSize: 12,
+    color: C.blue,
+    fontWeight: '700',
+  },
+
   doctorCard: {
     backgroundColor: C.light,
     borderRadius: 17,
@@ -287,17 +399,12 @@ const styles = StyleSheet.create({
   },
 
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 55,
+    height: 55,
+    borderRadius: 28,
     backgroundColor: '#FFFFFF',
-    alignItems: 'center',
     justifyContent: 'center',
-  },
-
-  avatarText: {
-    color: C.blue,
-    fontSize: 23,
+    alignItems: 'center',
   },
 
   doctorName: {
@@ -307,23 +414,42 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
 
-  arrow: {
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginVertical: 4,
+  },
+
+  price: {
     color: C.blue,
-    fontSize: 28,
+    fontSize: 15,
+    fontWeight: '800',
+    marginTop: 6,
+  },
+
+  notice: {
+    color: C.muted,
+    fontSize: 11,
+    lineHeight: 17,
+    marginVertical: 10,
   },
 
   dermacareButton: {
     backgroundColor: C.blue,
-    paddingVertical: 16,
-    borderRadius: 17,
+    borderRadius: 25,
+    padding: 16,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
     marginTop: 20,
     marginBottom: 20,
   },
 
   dermacareButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
     textAlign: 'center',
   },

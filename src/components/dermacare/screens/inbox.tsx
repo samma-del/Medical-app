@@ -1,467 +1,720 @@
 
-import React, { useState, useRef } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+} from 'react';
 
 import {
   View,
   Text,
   TextInput,
-  Pressable,
   ScrollView,
-  Image,
+  Pressable,
   StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
+  ActivityIndicator,
+  Image,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-
-import { useRoute } from '@react-navigation/native';
-import { getDoctorById } from '../../../data/doctors';
-
-import { Page, T, BottomNav } from '../ui';
-import { colors } from '../theme';
 
 import {
-  searchDoctors,
-  Doctor,
-} from '../../../data/doctors';
+  useNavigation,
+  useRoute,
+  useFocusEffect,
+} from '@react-navigation/native';
+
+import { useTranslation } from 'react-i18next';
+
+import { useAuth } from '../../../context/AuthContext';
+import { useDoctors } from '../../../context/DoctorsContext';
+import { useMessages } from '../../../context/MessagesContext';
+
+import DoctorAvatar from '../../dermacare/DoctorAvatar';
+
 
 import {
-  useMessages,
-} from '../../../context/MessagesContext';
+  ServerNotification,
+  fetchNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from '../../../api/notifications';
 
+import { BottomNav } from '../ui';
 
-/* 15. Notification */
-type N = { id: number; day: string; title: string; time: string; hl?: boolean; icon: keyof typeof Ionicons.glyphMap };
-const lorem = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent tortor placerat.';
-const data: N[] = [
-  { id: 1, day: 'Today', title: 'Scheduled Appointment', time: '2H', icon: 'calendar-outline' },
-  { id: 2, day: 'Today', title: 'Scheduled Change', time: '4H', icon: 'calendar-outline', hl: true },
-  { id: 3, day: 'Today', title: 'Medical Notes', time: '6H', icon: 'document-text-outline' },
-  { id: 4, day: 'Yesterday', title: 'Scheduled Appointment', time: '1D', icon: 'calendar-outline' },
-  { id: 5, day: '15 April', title: 'Medical History Update', time: '5D', icon: 'medkit-outline' },
-];
-export function NotificationScreen() {
-  const [items, setItems] = useState(data);
-  const [showNew, setShowNew] = useState(true);
-  const days = Array.from(new Set(items.map((i) => i.day)));
-  return (
-    <Page title="Notification" scroll={false}
-      right={<Pressable onPress={() => setShowNew(!showNew)} style={{ height: 22, paddingHorizontal: 10, borderRadius: 11, backgroundColor: colors.soft, flexDirection: 'row', alignItems: 'center' }}>           <T style={{ color: colors.primary, fontSize: 11, fontWeight: '600' }}>New</T>           <Ionicons name="chevron-down" size={12} color={colors.primary} style={{ marginLeft: 3 }} />         </Pressable>}
-      bottom={<BottomNav active={1} />}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 10 }}>
-        {days.map((d, di) => (
-          <View key={d}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: di ? 10 : 0, marginBottom: 8 }}>
-              <View style={{ paddingHorizontal: 18, height: 26, borderRadius: 13, backgroundColor: colors.soft, justifyContent: 'center' }}>
-                <T style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}>{d}</T>
-              </View>
-              {di === 0 ? <T style={{ marginLeft: 'auto', color: colors.primary, fontSize: 11, fontWeight: '700' }} onPress={() => setItems(items.map((i) => ({ ...i, hl: false })))}>Mark all</T> : null}
-            </View>
-            {items.filter((i) => i.day === d).map((n) => (
-              <Pressable key={n.id} onPress={() => setItems(items.map((i) => ({ ...i, hl: i.id === n.id })))}
-                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 10, marginHorizontal: -10, borderRadius: 10, backgroundColor: n.hl ? colors.soft : 'transparent' }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={n.icon} size={20} color="#fff" />
-                </View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <T style={{ fontSize: 14, fontWeight: '700' }}>{n.title}</T>
-                  <T numberOfLines={2} style={{ fontSize: 10, color: '#555', lineHeight: 15, marginTop: 2 }}>{lorem}</T>
-                </View>
-                <T style={{ fontSize: 11, color: colors.grey, marginLeft: 8 }}>{n.time}</T>
-              </Pressable>
-            ))}
-          </View>
-        ))}
-      </ScrollView>
-    </Page>
-  );
-}
+const BLUE = '#2463FF';
 
-/* 16. Message */
+// HEADER
 
-export function MessageScreen() {
-  const navigation = useNavigation();
-
-  const [query, setQuery] =
-    useState('');
-
-  const route = useRoute();
-
-const params = route.params as
-  | { doctorId?: number }
-  | undefined;
-
-const [selectedDoctor, setSelectedDoctor] =
-  useState<Doctor | null>(() => {
-    return params?.doctorId !== undefined
-      ? getDoctorById(params.doctorId) ?? null
-      : null;
-  });
-
-  const [messageText, setMessageText] =
-    useState('');
-
-  const scrollRef =
-  useRef<React.ComponentRef<typeof ScrollView>>(null);
-
-  const {
-    sendMessage,
-    getMessages,
-    getLastMessage,
-  } = useMessages();
-
-  const filteredDoctors = searchDoctors(query)
-    .sort((a, b) => {
-      const first =
-        getLastMessage(a.id)?.createdAt ?? 0;
-
-      const second =
-        getLastMessage(b.id)?.createdAt ?? 0;
-
-      return second - first;
-    });
-
-  const currentMessages = selectedDoctor
-    ? getMessages(selectedDoctor.id)
-    : [];
-
-  const handleSend = () => {
-    if (
-      !selectedDoctor ||
-      !messageText.trim()
-    ) {
-      return;
-    }
-
-    sendMessage(
-      selectedDoctor.id,
-      messageText
-    );
-
-    setMessageText('');
-  };
-
-  const handleBack = () => {
-    if (selectedDoctor) {
-      setSelectedDoctor(null);
-      setMessageText('');
-    } else if (navigation.canGoBack()) {
-      navigation.goBack();
-    }
-  };
-
-  // CHAT SCREEN
-
-  if (selectedDoctor) {
-    return (
-      <KeyboardAvoidingView
-        style={chatStyles.container}
-        behavior={
-          Platform.OS === 'ios'
-            ? 'padding'
-            : undefined
-        }
-      >
-
-        {/* Chat header */}
-
-        <View style={chatStyles.header}>
-          <Pressable onPress={handleBack}>
-            <Ionicons
-              name="chevron-back"
-              size={27}
-              color="#2463FF"
-            />
-          </Pressable>
-
-          {selectedDoctor.image ? (
-            <Image
-              source={{
-                uri: selectedDoctor.image,
-              }}
-              style={chatStyles.smallAvatar}
-            />
-          ) : (
-            <View style={chatStyles.smallAvatar}>
-              <Ionicons
-                name="person-outline"
-                size={25}
-                color="#2463FF"
-              />
-            </View>
-          )}
-
-          <View style={{ flex: 1 }}>
-            <Text style={chatStyles.headerName}>
-              {selectedDoctor.name}
-            </Text>
-
-            <Text style={chatStyles.subtitle}>
-              {selectedDoctor.specialty}
-            </Text>
-          </View>
-        </View>
-
-        {/* Demo notice */}
-
-        <View style={chatStyles.demoBanner}>
-          <Ionicons
-            name="information-circle-outline"
-            size={20}
-            color="#2463FF"
-          />
-
-          <Text style={chatStyles.demoText}>
-            Demo chat. Messages are not sent
-            to the doctor. Do not enter
-            personal or medical information.
-          </Text>
-        </View>
-
-        {/* Messages */}
-
-        <ScrollView
-          ref={scrollRef}
-          style={{ flex: 1 }}
-          contentContainerStyle={
-            chatStyles.messagesContainer
-          }
-          onContentSizeChange={() =>
-            scrollRef.current?.scrollToEnd({
-              animated: true,
-            })
-          }
-        >
-          {currentMessages.length === 0 && (
-            <View style={chatStyles.empty}>
-              <Ionicons
-                name="chatbubbles-outline"
-                size={70}
-                color="#A9BFFF"
-              />
-
-              <Text style={chatStyles.emptyTitle}>
-                Start a conversation
-              </Text>
-
-              <Text style={chatStyles.emptyText}>
-                Write a test message below.
-              </Text>
-            </View>
-          )}
-
-          {currentMessages.map((message) => (
-            <View
-              key={message.id}
-              style={chatStyles.messageRow}
-            >
-              <View style={chatStyles.bubble}>
-                <Text style={chatStyles.messageText}>
-                  {message.text}
-                </Text>
-              </View>
-
-              <View style={chatStyles.messageMeta}>
-                <Text style={chatStyles.time}>
-                  {message.time}
-                </Text>
-
-                <Text style={chatStyles.time}>
-                  Saved locally
-                </Text>
-              </View>
-            </View>
-          ))}
-        </ScrollView>
-
-        {/* Message input */}
-
-        <View style={chatStyles.inputBar}>
-          <TextInput
-            value={messageText}
-            onChangeText={setMessageText}
-            placeholder="Write here..."
-            placeholderTextColor="#8798B7"
-            style={chatStyles.messageInput}
-            multiline
-            maxLength={2000}
-          />
-
-          <Pressable
-            accessibilityLabel="Send demo message"
-            onPress={handleSend}
-            disabled={!messageText.trim()}
-            style={[
-              chatStyles.sendButton,
-              !messageText.trim() && {
-                opacity: 0.5,
-              },
-            ]}
-          >
-            <Ionicons
-              name="send"
-              size={21}
-              color="#2463FF"
-            />
-          </Pressable>
-        </View>
-      </KeyboardAvoidingView>
-    );
-  }
-
-  // DOCTOR LIST SCREEN
+function Header({
+  title,
+  onBack,
+  onRefresh,
+}: {
+  title: string;
+  onBack: () => void;
+  onRefresh?: () => void;
+}) {
 
   return (
-    <View style={chatStyles.container}>
+    <View style={styles.header}>
 
-      <View style={chatStyles.header}>
-        <Pressable onPress={handleBack}>
+      <Pressable onPress={onBack}>
+
+        <Ionicons
+          name="chevron-back"
+          size={26}
+          color={BLUE}
+        />
+
+      </Pressable>
+
+      <Text style={styles.title}>
+        {title}
+      </Text>
+
+      {onRefresh && (
+
+        <Pressable onPress={onRefresh}>
+
           <Ionicons
-            name="chevron-back"
-            size={27}
-            color="#2463FF"
+            name="refresh"
+            size={24}
+            color={BLUE}
           />
+
         </Pressable>
 
-        <Text style={chatStyles.title}>
-          Messages
-        </Text>
-      </View>
+      )}
 
-      <ScrollView
-        contentContainerStyle={
-          chatStyles.listContainer
-        }
-      >
-        <Text style={chatStyles.mainTitle}>
-          Your conversations
-        </Text>
-
-        <Text style={chatStyles.description}>
-          Choose a doctor for a demo conversation.
-        </Text>
-
-        {/* Search */}
-
-        <View style={chatStyles.searchBox}>
-          <Ionicons
-            name="search-outline"
-            size={22}
-            color="#2463FF"
-          />
-
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search doctors..."
-            placeholderTextColor="#8798B7"
-            style={chatStyles.searchInput}
-          />
-
-          {query.length > 0 && (
-            <Pressable
-              onPress={() => setQuery('')}
-            >
-              <Ionicons
-                name="close-circle"
-                size={20}
-                color="#2463FF"
-              />
-            </Pressable>
-          )}
-        </View>
-
-        <Text style={chatStyles.sectionTitle}>
-          Doctors
-        </Text>
-
-        {filteredDoctors.map((doctor) => {
-          const lastMessage =
-            getLastMessage(doctor.id);
-
-          return (
-            <Pressable
-              key={doctor.id}
-              style={chatStyles.doctorCard}
-              onPress={() => {
-                setSelectedDoctor(doctor);
-                setMessageText('');
-              }}
-            >
-              {doctor.image ? (
-                <Image
-                  source={{
-                    uri: doctor.image,
-                  }}
-                  style={chatStyles.avatar}
-                />
-              ) : (
-                <View style={chatStyles.avatar}>
-                  <Ionicons
-                    name="person-outline"
-                    size={28}
-                    color="#2463FF"
-                  />
-                </View>
-              )}
-
-              <View style={chatStyles.doctorInfo}>
-                <Text style={chatStyles.doctorName}>
-                  {doctor.name}
-                </Text>
-
-                <Text style={chatStyles.specialty}>
-                  {doctor.specialty}
-                </Text>
-
-                <Text
-                  style={chatStyles.lastMessage}
-                  numberOfLines={1}
-                >
-                  {lastMessage
-                    ? lastMessage.text
-                    : 'No messages yet'}
-                </Text>
-              </View>
-
-              <View style={{ alignItems: 'flex-end' }}>
-                {lastMessage && (
-                  <Text style={chatStyles.time}>
-                    {lastMessage.time}
-                  </Text>
-                )}
-
-                <Ionicons
-                  name="chevron-forward"
-                  size={20}
-                  color="#2463FF"
-                />
-              </View>
-            </Pressable>
-          );
-        })}
-
-        {filteredDoctors.length === 0 && (
-          <View style={chatStyles.empty}>
-            <Ionicons
-              name="search-outline"
-              size={55}
-              color="#A9BFFF"
-            />
-
-            <Text style={chatStyles.emptyTitle}>
-              No doctors found
-            </Text>
-          </View>
-        )}
-      </ScrollView>
     </View>
   );
 }
 
-const chatStyles = StyleSheet.create({
+// NOTIFICATIONS
+
+export function NotificationScreen() {
+
+  const navigation = useNavigation<any>();
+
+  const { t } = useTranslation();
+
+  const { token } = useAuth();
+
+  const [notifications, setNotifications] =
+    useState<ServerNotification[]>([]);
+
+  const [loading, setLoading] =
+    useState(false);
+
+  const [error, setError] =
+    useState('');
+
+  const [onlyNew, setOnlyNew] =
+    useState(false);
+
+  const loadNotifications = useCallback(
+    async () => {
+
+      if (!token) {
+
+        setNotifications([]);
+        return;
+
+      }
+
+      try {
+
+        setLoading(true);
+        setError('');
+
+        const result =
+          await fetchNotifications(token);
+
+        setNotifications(result);
+
+      } catch (err) {
+
+        console.error('Notifications error:', err);
+
+        setError('notificationsLoadFailed');
+
+      } finally {
+
+        setLoading(false);
+
+      }
+
+    },
+    [token]
+  );
+
+  useFocusEffect(
+
+    useCallback(() => {
+
+      void loadNotifications();
+
+    }, [loadNotifications])
+
+  );
+
+  const markRead = async (id: number) => {
+
+    if (!token) return;
+
+    try {
+
+      await markNotificationRead(token, id);
+
+      setNotifications(previous =>
+        previous.map(item =>
+          item.id === id
+            ? { ...item, is_read: true }
+            : item
+        )
+      );
+
+    } catch {
+
+      setError('notificationsLoadFailed');
+
+    }
+
+  };
+
+  const markAll = async () => {
+
+    if (!token) return;
+
+    try {
+
+      await markAllNotificationsRead(token);
+
+      setNotifications(previous =>
+        previous.map(item => ({
+          ...item,
+          is_read: true,
+        }))
+      );
+
+    } catch {
+
+      setError('notificationsLoadFailed');
+
+    }
+
+  };
+
+  const list = notifications.filter(
+    item => !onlyNew || !item.is_read
+  );
+
+  return (
+    <View style={styles.container}>
+
+      <Header
+        title={t('notifications')}
+        onBack={() => navigation.goBack()}
+        onRefresh={() => {
+          void loadNotifications();
+        }}
+      />
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+      >
+
+        <Text style={styles.notice}>
+          {t('demoNotificationNotice')}
+        </Text>
+
+        <View style={styles.row}>
+
+          <Pressable
+            style={styles.chip}
+            onPress={() => setOnlyNew(!onlyNew)}
+          >
+
+            <Text style={styles.link}>
+              {t(onlyNew ? 'newNotifications' : 'all')}
+            </Text>
+
+          </Pressable>
+
+          <Pressable onPress={() => void markAll()}>
+
+            <Text style={styles.link}>
+              {t('markAllRead')}
+            </Text>
+
+          </Pressable>
+
+        </View>
+
+        {loading && (
+
+          <ActivityIndicator
+            size="large"
+            color={BLUE}
+          />
+
+        )}
+
+        {!!error && (
+
+          <Text style={styles.error}>
+            {t(error)}
+          </Text>
+
+        )}
+
+        {!loading && !list.length && (
+
+          <View style={styles.empty}>
+
+            <Ionicons
+              name="notifications-outline"
+              size={65}
+              color="#A9BFFF"
+            />
+
+            <Text style={styles.description}>
+              {t('noNotifications')}
+            </Text>
+
+          </View>
+
+        )}
+
+        {list.map(item => (
+
+          <Pressable
+            key={item.id}
+            onPress={() => void markRead(item.id)}
+            style={[
+              styles.card,
+              item.is_read && { opacity: 0.65 },
+            ]}
+          >
+
+            <View style={styles.avatar}>
+
+              <Ionicons
+                name="calendar-outline"
+                color={BLUE}
+                size={25}
+              />
+
+            </View>
+
+            <View style={{ flex: 1 }}>
+
+              <Text style={styles.name}>
+                {t(item.title_key)}
+              </Text>
+
+              {item.doctor_name && (
+
+                <Text style={styles.description}>
+                  {item.doctor_name}
+                </Text>
+
+              )}
+
+              {item.message_key && (
+
+                <Text style={styles.description}>
+                  {t(item.message_key)}
+                </Text>
+
+              )}
+
+              <Text style={styles.description}>
+                {new Date(item.created_at)
+                  .toLocaleString()}
+              </Text>
+
+            </View>
+
+            {!item.is_read && (
+              <View style={styles.dot} />
+            )}
+
+          </Pressable>
+
+        ))}
+
+      </ScrollView>
+
+      <BottomNav active={1} />
+
+    </View>
+  );
+}
+
+// MESSAGES
+
+export function MessageScreen() {
+
+  const navigation = useNavigation<any>();
+
+  const route = useRoute<any>();
+
+  const { t } = useTranslation();
+
+  const { doctors } = useDoctors();
+
+  const {
+    loading,
+    sending,
+    error,
+    sendMessage,
+    getMessages,
+    getLastMessage,
+    refreshMessages,
+  } = useMessages();
+
+  const [query, setQuery] =
+    useState('');
+
+  const [text, setText] =
+    useState('');
+
+  const [doctorId, setDoctorId] =
+    useState<number | null>(null);
+
+  const routeDoctorId =
+    route.params?.doctorId;
+
+  useEffect(() => {
+
+    if (typeof routeDoctorId === 'number') {
+
+      setDoctorId(routeDoctorId);
+      setText('');
+
+    }
+
+  }, [routeDoctorId]);
+
+  useFocusEffect(
+
+    useCallback(() => {
+
+      void refreshMessages();
+
+    }, [refreshMessages])
+
+  );
+
+  const doctor = doctors.find(
+    item => item.id === doctorId
+  );
+
+  const filteredDoctors = doctors.filter(
+    item => {
+
+      const value = query.trim().toLowerCase();
+
+      return (
+        item.name.toLowerCase().includes(value) ||
+        item.specialty.toLowerCase().includes(value)
+      );
+
+    }
+  );
+
+  const messages = doctor
+    ? getMessages(doctor.id)
+    : [];
+
+  const handleSend = async () => {
+
+    if (
+      !doctor ||
+      !text.trim() ||
+      sending
+    ) return;
+
+    const success = await sendMessage(
+      doctor.id,
+      text.trim()
+    );
+
+    if (success) {
+
+      setText('');
+
+    }
+
+  };
+
+  const handleBack = () => {
+
+    if (doctorId !== null) {
+
+      setDoctorId(null);
+      setText('');
+
+      return;
+
+    }
+
+    navigation.goBack();
+
+  };
+
+  return (
+    <View style={styles.container}>
+
+      <Header
+        title={doctor?.name || t('messages')}
+        onBack={handleBack}
+        onRefresh={() => {
+          void refreshMessages();
+        }}
+      />
+
+      <Text style={[
+        styles.notice,
+        { marginHorizontal: 20 },
+      ]}>
+        {t('demoChatNotice')}
+      </Text>
+
+      {!!error && (
+
+        <Text style={styles.error}>
+          {t(error)}
+        </Text>
+
+      )}
+
+      {loading && (
+
+        <ActivityIndicator color={BLUE} />
+
+      )}
+
+      {!doctor ? (
+
+        <>
+
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('searchDoctors')}
+            placeholderTextColor="#8798B7"
+            style={styles.search}
+          />
+
+          <ScrollView
+            contentContainerStyle={styles.content}
+          >
+
+            <Text style={styles.heading}>
+              {t('conversations')}
+            </Text>
+
+            {filteredDoctors.map(item => {
+
+              const last =
+                getLastMessage(item.id);
+
+              return (
+
+                <Pressable
+                  key={item.id}
+                  style={styles.card}
+                  onPress={() => {
+
+                    setDoctorId(item.id);
+                    setText('');
+
+                  }}
+                >
+
+                  <View style={styles.avatar}>
+
+                    {item.image ? (
+
+                      <Image
+                        source={{ uri: item.image }}
+                        style={styles.image}
+                      />
+
+                    ) : (
+
+                      <Ionicons
+                        name="person-outline"
+                        size={25}
+                        color={BLUE}
+                      />
+
+                    )}
+
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+
+                    <Text style={styles.name}>
+                      {item.name}
+                    </Text>
+
+                    <Text style={styles.description}>
+                      {item.specialty}
+                    </Text>
+
+                    <Text
+                      numberOfLines={1}
+                      style={styles.description}
+                    >
+                      {last?.text || t('startConversation')}
+                    </Text>
+
+                  </View>
+
+                  <Ionicons
+                    name="chevron-forward"
+                    size={20}
+                    color={BLUE}
+                  />
+
+                </Pressable>
+
+              );
+
+            })}
+
+            {!filteredDoctors.length && (
+
+              <Text style={styles.description}>
+                {t('noDoctorsFound')}
+              </Text>
+
+            )}
+
+          </ScrollView>
+
+        </>
+
+      ) : (
+
+        <>
+
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={styles.content}
+          >
+
+            {!messages.length && !loading && (
+
+              <View style={styles.empty}>
+
+                <Ionicons
+                  name="chatbubbles-outline"
+                  color="#A9BFFF"
+                  size={65}
+                />
+
+                <Text style={styles.description}>
+                  {t('noMessages')}
+                </Text>
+
+              </View>
+
+            )}
+
+            {messages.map(item => (
+
+              <View
+                key={item.id}
+                style={styles.bubble}
+              >
+
+                <Text style={styles.messageText}>
+                  {item.text}
+                </Text>
+
+                <Text style={styles.messageTime}>
+                  {item.time}
+                </Text>
+
+              </View>
+
+            ))}
+
+          </ScrollView>
+
+          <View style={styles.composer}>
+
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={t('writeMessage')}
+              placeholderTextColor="#8798B7"
+              maxLength={500}
+              editable={!sending}
+              onSubmitEditing={() => {
+                void handleSend();
+              }}
+              style={styles.input}
+            />
+
+            <Pressable
+              onPress={() => {
+                void handleSend();
+              }}
+              disabled={
+                sending ||
+                loading ||
+                !text.trim()
+              }
+              style={[
+                styles.send,
+                (
+                  sending ||
+                  loading ||
+                  !text.trim()
+                ) && { opacity: 0.5 },
+              ]}
+            >
+
+              {sending ? (
+
+                <ActivityIndicator
+                  color="#FFFFFF"
+                />
+
+              ) : (
+
+                <Ionicons
+                  name="send"
+                  color="#FFFFFF"
+                  size={21}
+                />
+
+              )}
+
+            </Pressable>
+
+          </View>
+
+        </>
+
+      )}
+
+      <BottomNav active={1} />
+
+    </View>
+  );
+}
+
+// STYLES
+
+const styles = StyleSheet.create({
+
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
@@ -470,226 +723,173 @@ const chatStyles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 18,
     gap: 12,
-    backgroundColor: '#FFFFFF',
+    padding: 20,
+    paddingTop: 40,
   },
 
   title: {
-    fontSize: 21,
-    fontWeight: '800',
-    color: '#2463FF',
-  },
-
-  headerName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#2463FF',
-  },
-
-  subtitle: {
-    fontSize: 12,
-    color: '#8798B7',
-    marginTop: 4,
-  },
-
-  smallAvatar: {
-    width: 45,
-    height: 45,
-    borderRadius: 23,
-    backgroundColor: '#E8EEFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  listContainer: {
-    width: '100%',
-    maxWidth: 600,
-    alignSelf: 'center',
-    padding: 20,
-    paddingBottom: 30,
-  },
-
-  mainTitle: {
-    color: '#18213D',
-    fontSize: 28,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-
-  description: {
-    fontSize: 14,
-    color: '#8798B7',
-    marginBottom: 20,
-  },
-
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E8EEFF',
-    borderRadius: 25,
-    paddingHorizontal: 16,
-    gap: 10,
-    marginBottom: 25,
-  },
-
-  searchInput: {
     flex: 1,
-    height: 48,
-    fontSize: 14,
-    color: '#18213D',
+    color: BLUE,
+    fontSize: 21,
+    fontWeight: '700',
   },
 
-  sectionTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: '#18213D',
+  content: {
+    padding: 20,
+    width: '100%',
+    maxWidth: 550,
+    alignSelf: 'center',
+  },
+
+  notice: {
+    color: BLUE,
+    backgroundColor: '#E8EEFF',
+    padding: 14,
+    borderRadius: 15,
+    fontSize: 12,
+    lineHeight: 18,
     marginBottom: 15,
   },
 
-  doctorCard: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+    gap: 10,
+  },
+
+  chip: {
     backgroundColor: '#E8EEFF',
-    padding: 15,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
     borderRadius: 20,
-    marginBottom: 12,
+  },
+
+  link: {
+    color: BLUE,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+
+  card: {
+    backgroundColor: '#E8EEFF',
+    borderRadius: 20,
+    padding: 15,
+    marginBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
   },
 
   avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#CDD9FF',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
 
-  doctorInfo: {
-    flex: 1,
-    gap: 5,
+  image: {
+    width: 50,
+    height: 50,
   },
 
-  doctorName: {
+  name: {
     color: '#18213D',
     fontSize: 15,
     fontWeight: '700',
   },
 
-  specialty: {
-    color: '#2463FF',
+  description: {
+    color: '#64748B',
     fontSize: 13,
+    lineHeight: 19,
+    marginTop: 5,
   },
 
-  lastMessage: {
-    color: '#8798B7',
-    fontSize: 13,
-  },
-
-  demoBanner: {
-    backgroundColor: '#E8EEFF',
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    marginHorizontal: 15,
-    borderRadius: 12,
-    gap: 8,
-  },
-
-  demoText: {
-    flex: 1,
-    color: '#2463FF',
-    fontSize: 12,
-    lineHeight: 18,
-  },
-
-  messagesContainer: {
-    paddingHorizontal: 18,
-    paddingVertical: 22,
-    flexGrow: 1,
-  },
-
-  messageRow: {
-    alignItems: 'flex-end',
-    marginBottom: 20,
-  },
-
-  bubble: {
-    maxWidth: '82%',
-    backgroundColor: '#DCE4FF',
-    borderRadius: 20,
-    borderBottomRightRadius: 5,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-  },
-
-  messageText: {
+  heading: {
     color: '#18213D',
-    fontSize: 14,
-    lineHeight: 21,
-  },
-
-  messageMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-    gap: 6,
-  },
-
-  time: {
-    color: '#2463FF',
-    fontSize: 11,
-  },
-
-  inputBar: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    backgroundColor: '#2463FF',
-    borderRadius: 35,
-    padding: 8,
-    margin: 15,
-    gap: 10,
-  },
-
-  messageInput: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 25,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minHeight: 44,
-    maxHeight: 110,
-    fontSize: 14,
-    color: '#18213D',
-  },
-
-  sendButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 15,
   },
 
   empty: {
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 55,
-    gap: 15,
+    paddingVertical: 50,
+    gap: 12,
   },
 
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '800',
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: BLUE,
+  },
+
+  search: {
+    marginHorizontal: 20,
+    backgroundColor: '#E8EEFF',
+    borderRadius: 25,
+    padding: 15,
     color: '#18213D',
   },
 
-  emptyText: {
-    fontSize: 14,
-    color: '#8798B7',
-    textAlign: 'center',
+  bubble: {
+    alignSelf: 'flex-end',
+    backgroundColor: BLUE,
+    borderRadius: 18,
+    borderBottomRightRadius: 5,
+    padding: 15,
+    marginBottom: 12,
+    maxWidth: '85%',
   },
+
+  messageText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+  },
+
+  messageTime: {
+    color: '#DCE6FF',
+    fontSize: 10,
+    textAlign: 'right',
+    marginTop: 6,
+  },
+
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 15,
+    paddingBottom: 10,
+  },
+
+  input: {
+    flex: 1,
+    borderRadius: 25,
+    backgroundColor: '#E8EEFF',
+    padding: 15,
+    color: '#18213D',
+  },
+
+  send: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: BLUE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  error: {
+    color: '#DC2626',
+    margin: 15,
+    fontSize: 13,
+  },
+
 });

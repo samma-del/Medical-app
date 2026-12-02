@@ -20,6 +20,9 @@ import {
 import { getDoctorById } from '../../data/doctors';
 import { useFavorites } from '../../context/FavoritesContext';
 
+import DoctorAvatar from '../../components/dermacare/DoctorAvatar';
+
+
 type Props = {
   doctorId?: number;
   onBack?: () => void;

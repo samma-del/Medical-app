@@ -11,6 +11,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Page, S, C, Back, Btn } from './ui';
 import { doctors } from '../../data/doctors';
 
+import DoctorAvatar from '../../components/dermacare/DoctorAvatar';
+
+
 type Props = {
   doctorName: string;
   onBack?: () => void;
@@ -51,20 +54,10 @@ export default function DoctorProfileScreen({
 
       {/* Doctor photo */}
       <View style={styles.header}>
-        {doctor.image ? (
-          <Image
-            source={{ uri: doctor.image }}
-            style={styles.avatar}
-          />
-        ) : (
-          <View style={styles.avatar}>
-            <Ionicons
-              name="person-outline"
-              size={60}
-              color={C.blue}
-            />
-          </View>
-        )}
+        <DoctorAvatar
+  image={doctor.image}
+  size={120}
+/>
 
         <Text style={styles.name}>
           {doctor.name}

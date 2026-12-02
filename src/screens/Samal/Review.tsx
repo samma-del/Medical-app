@@ -1,131 +1,311 @@
 
 import React, { useState } from 'react';
+
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  TextInput, Alert, ScrollView
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTranslation } from 'react-i18next';
+
+import {
+  useBooking,
+} from '../../context/BookingContext';
 
 type Props = {
   onBack?: () => void;
-  onSubmit?: (rating: number, comment: string) => void;
+
+  onSubmit?: (
+    rating: number,
+    comment: string
+  ) => void;
 };
 
-export default function Review({ onBack, onSubmit }: Props) {
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState('');
+export default function Review({
+  onBack,
+  onSubmit,
+}: Props) {
 
-  const handleSubmit = () => {
-    if (!comment.trim()) {
-      Alert.alert('Review', 'Please enter your comment.');
-      return;
+  const { t } = useTranslation();
+
+  const {
+    selectedAppointment,
+    addReview,
+    processing,
+    error,
+  } = useBooking();
+
+  const [rating, setRating] = useState(
+    selectedAppointment?.review?.rating ?? 0
+  );
+
+  const [comment, setComment] = useState(
+    selectedAppointment?.review?.comment ?? ''
+  );
+
+  const handleSubmit = async () => {
+
+    if (
+      !selectedAppointment ||
+      rating === 0 ||
+      processing
+    ) return;
+
+    const success = await addReview(
+      selectedAppointment.id,
+      rating,
+      comment
+    );
+
+    if (success) {
+      onSubmit?.(rating, comment);
     }
-    onSubmit?.(rating, comment.trim());
-    Alert.alert('Thank You', 'Your review has been submitted.');
-    setComment('');
+
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onBack}>
-          <Text style={styles.back}>‹</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Review</Text>
-      </View>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.description}>
-          Share your experience with your doctor.
-          Your feedback helps improve our service.
+      <View style={styles.header}>
+
+        <Pressable
+          onPress={onBack}
+          disabled={processing}
+        >
+          <Ionicons
+            name="chevron-back"
+            color="#2463FF"
+            size={27}
+          />
+        </Pressable>
+
+        <Text style={styles.title}>
+          {t('review')}
         </Text>
 
-        <View style={styles.avatar}>
-          <Text style={styles.avatarIcon}>👩‍⚕️</Text>
-        </View>
+      </View>
 
-        <Text style={styles.name}>Dr. Olivia Turner, M.D.</Text>
-        <Text style={styles.specialty}>Dermato-Endocrinology</Text>
+      {selectedAppointment?.status === 'completed' ? (
 
-        <View style={styles.stars}>
-          {[1, 2, 3, 4, 5].map(star => (
-            <TouchableOpacity
-              key={star}
-              onPress={() => setRating(star)}
-            >
-              <Text style={[
-                styles.star,
-                star <= rating && styles.activeStar
-              ]}>
-                {star <= rating ? '★' : '☆'}
+        <>
+
+          <View style={styles.avatar}>
+            <Ionicons
+              name="person-outline"
+              size={50}
+              color="#2463FF"
+            />
+          </View>
+
+          <Text style={styles.name}>
+            {selectedAppointment.doctor.name}
+          </Text>
+
+          <Text style={styles.subtitle}>
+            {t('rateAppointment')}
+          </Text>
+
+          <View style={styles.stars}>
+
+            {[1, 2, 3, 4, 5].map(value => (
+
+              <Pressable
+                key={value}
+                onPress={() => setRating(value)}
+                disabled={processing}
+              >
+
+                <Ionicons
+                  name={
+                    value <= rating
+                      ? 'star'
+                      : 'star-outline'
+                  }
+                  color="#F5A623"
+                  size={36}
+                />
+
+              </Pressable>
+
+            ))}
+
+          </View>
+
+          <Text style={styles.label}>
+            {t('reviewComment')}
+          </Text>
+
+          <TextInput
+            value={comment}
+            onChangeText={setComment}
+            placeholder={t('testReview')}
+            multiline
+            maxLength={500}
+            editable={!processing}
+            style={styles.input}
+          />
+
+          <Text style={styles.counter}>
+            {comment.length}/500
+          </Text>
+
+          {!!error && (
+            <Text style={styles.error}>
+              {t(error)}
+            </Text>
+          )}
+
+          <Pressable
+            onPress={handleSubmit}
+            disabled={!rating || processing}
+            style={[
+              styles.button,
+              (!rating || processing) &&
+                { opacity: 0.5 },
+            ]}
+          >
+
+            {processing ? (
+
+              <ActivityIndicator
+                color="#FFFFFF"
+              />
+
+            ) : (
+
+              <Text style={styles.buttonText}>
+                {t('submitReview')}
               </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
 
-        <TextInput
-          style={styles.textarea}
-          placeholder="Enter Your Comment Here..."
-          placeholderTextColor="#91A7E9"
-          multiline
-          textAlignVertical="top"
-          value={comment}
-          onChangeText={setComment}
-        />
+            )}
 
-        <TouchableOpacity style={styles.button} onPress={handleSubmit}>
-          <Text style={styles.buttonText}>Add Review</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </View>
+          </Pressable>
+
+        </>
+
+      ) : (
+
+        <Text style={styles.subtitle}>
+          {t('reviewUnavailable')}
+        </Text>
+
+      )}
+
+    </ScrollView>
   );
 }
 
-const BLUE = '#2864F6';
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  header: {
-    flexDirection: 'row', alignItems: 'center',
-    padding: 20, gap: 20
+
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
   },
-  back: { fontSize: 32, color: BLUE },
-  title: { fontSize: 20, color: BLUE, fontWeight: 'bold' },
+
   content: {
-    padding: 25, alignItems: 'center',
-    paddingBottom: 40
+    padding: 22,
+    paddingTop: 45,
+    paddingBottom: 40,
+    width: '100%',
+    maxWidth: 550,
+    alignSelf: 'center',
   },
-  description: {
-    fontSize: 12, color: '#777',
-    lineHeight: 18, alignSelf: 'stretch',
-    marginBottom: 25
+
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+    marginBottom: 35,
   },
+
+  title: {
+    color: '#2463FF',
+    fontSize: 22,
+    fontWeight: '700',
+  },
+
   avatar: {
-    width: 110, height: 110, borderRadius: 55,
-    backgroundColor: '#D4E0FF',
-    alignItems: 'center', justifyContent: 'center'
+    backgroundColor: '#E8EEFF',
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
   },
-  avatarIcon: { fontSize: 55 },
+
   name: {
-    color: BLUE, fontWeight: 'bold',
-    fontSize: 18, marginTop: 18
+    color: '#18213D',
+    fontWeight: '700',
+    fontSize: 20,
+    textAlign: 'center',
+    marginTop: 18,
   },
-  specialty: { color: '#888', fontSize: 12, marginTop: 4 },
+
+  subtitle: {
+    color: '#64748B',
+    fontSize: 16,
+    textAlign: 'center',
+    marginTop: 15,
+  },
+
   stars: {
-    flexDirection: 'row', marginVertical: 10,
-    gap: 5
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 10,
+    marginVertical: 30,
   },
-  star: { fontSize: 27, color: '#A7B7D8' },
-  activeStar: { color: BLUE },
-  textarea: {
-    backgroundColor: '#EDF2FF',
-    width: '100%', height: 160,
-    borderRadius: 15, padding: 15,
-    fontSize: 13, color: '#333', marginTop: 20
+
+  label: {
+    color: '#18213D',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 10,
   },
+
+  input: {
+    minHeight: 130,
+    borderRadius: 18,
+    backgroundColor: '#E8EEFF',
+    padding: 17,
+    textAlignVertical: 'top',
+    fontSize: 15,
+  },
+
+  counter: {
+    color: '#64748B',
+    textAlign: 'right',
+    marginTop: 5,
+    fontSize: 12,
+  },
+
   button: {
-    backgroundColor: BLUE, borderRadius: 25,
-    width: '85%', padding: 15,
-    alignItems: 'center', marginTop: 35
+    borderRadius: 27,
+    backgroundColor: '#2463FF',
+    padding: 17,
+    alignItems: 'center',
+    marginTop: 25,
   },
-  buttonText: { color: '#fff', fontWeight: 'bold' }
+
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+
+  error: {
+    color: '#DC2626',
+    marginTop: 15,
+  },
+
 });

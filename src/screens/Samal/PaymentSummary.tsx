@@ -1,9 +1,22 @@
 
 import React from 'react';
+
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  ScrollView
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTranslation } from 'react-i18next';
+
+import {
+  useBooking,
+} from '../../context/BookingContext';
 
 type Props = {
   onBack?: () => void;
@@ -12,129 +25,403 @@ type Props = {
 };
 
 export default function PaymentSummary({
-  onBack, onPay, onChangeMethod
+  onBack,
+  onPay,
+  onChangeMethod,
 }: Props) {
+
+  const { t, i18n } = useTranslation();
+
+  const {
+    booking,
+    paymentMethod,
+    confirmBooking,
+    processing,
+    error,
+  } = useBooking();
+
+  const handlePayment = async () => {
+
+    if (processing) return;
+
+    const success = await confirmBooking();
+
+    if (success) {
+      onPay?.();
+    }
+
+  };
+
+  const locale =
+    i18n.resolvedLanguage === 'kk'
+      ? 'kk-KZ'
+      : i18n.resolvedLanguage === 'ru'
+      ? 'ru-KZ'
+      : 'en-US';
+
+  if (!booking) {
+
+    return (
+      <View style={styles.empty}>
+
+        <Text style={styles.title}>
+          {t('noActiveBooking')}
+        </Text>
+
+        <Pressable onPress={onBack}>
+          <Text style={styles.link}>
+            {t('back')}
+          </Text>
+        </Pressable>
+
+      </View>
+    );
+
+  }
+
+  const amount = booking.price === null
+    ? t('priceOnRequest')
+    : `${booking.price.toLocaleString(locale)} ₸`;
+
   return (
-    <View style={styles.container}>
-      <View style={styles.blueHeader}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={onBack}>
-            <Text style={styles.back}>‹</Text>
-          </TouchableOpacity>
-          <Text style={styles.title}>Payment</Text>
-        </View>
-        <Text style={styles.price}>$ 100.00</Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
+
+      <View style={styles.header}>
+
+        <Pressable
+          onPress={onBack}
+          disabled={processing}
+        >
+          <Ionicons
+            name="chevron-back"
+            color="#2463FF"
+            size={27}
+          />
+        </Pressable>
+
+        <Text style={styles.title}>
+          {t('paymentSummary')}
+        </Text>
+
+        <View style={{ width: 27 }} />
+
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.doctorCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>👩‍⚕️</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.doctorName}>Dr. Olivia Turner, M.D.</Text>
-            <Text style={styles.specialty}>Dermato-Endocrinology</Text>
-            <Text style={styles.rating}>★★★★★</Text>
-          </View>
+      <View style={styles.card}>
+
+        <View style={styles.avatar}>
+          <Ionicons
+            name="person-outline"
+            size={35}
+            color="#2463FF"
+          />
         </View>
 
-        <View style={styles.line} />
+        <Text style={styles.doctorName}>
+          {booking.doctor.name}
+        </Text>
 
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Date / Hour</Text>
-          <Text style={styles.value}>March 24, Year / 10:00 AM</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Duration</Text>
-          <Text style={styles.value}>30 Minutes</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Booking For</Text>
-          <Text style={styles.value}>Another Person</Text>
+        <Text style={styles.description}>
+          {booking.doctor.specialty}
+        </Text>
+
+        <Text style={styles.description}>
+          {booking.doctor.clinic}
+        </Text>
+
+      </View>
+
+      <View style={styles.card}>
+
+        <Text style={styles.sectionTitle}>
+          {t('appointmentDetails')}
+        </Text>
+
+        <View style={styles.row}>
+          <Text style={styles.label}>
+            {t('date')}
+          </Text>
+
+          <Text style={styles.value}>
+            {booking.date}
+          </Text>
         </View>
 
-        <View style={styles.line} />
+        <View style={styles.row}>
+          <Text style={styles.label}>
+            {t('time')}
+          </Text>
 
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Amount</Text>
-          <Text style={styles.value}>$100.00</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Duration</Text>
-          <Text style={styles.value}>30 Minutes</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Total</Text>
-          <Text style={styles.value}>$100.00</Text>
+          <Text style={styles.value}>
+            {booking.time}
+          </Text>
         </View>
 
-        <View style={styles.line} />
+        <View style={styles.row}>
+          <Text style={styles.label}>
+            {t('consultationPrice')}
+          </Text>
 
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Payment Method</Text>
-          <TouchableOpacity onPress={onChangeMethod}>
-            <Text style={styles.value}>
-              Card <Text style={{ color: '#2864F6' }}>Change</Text>
+          <Text style={styles.value}>
+            {amount}
+          </Text>
+        </View>
+
+      </View>
+
+      <View style={styles.card}>
+
+        <View style={styles.row}>
+
+          <Text style={styles.sectionTitle}>
+            {t('paymentMethod')}
+          </Text>
+
+          <Pressable
+            onPress={onChangeMethod}
+            disabled={processing}
+          >
+            <Text style={styles.link}>
+              {t('change')}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
+
         </View>
 
-        <TouchableOpacity style={styles.button} onPress={onPay}>
-          <Text style={styles.buttonText}>Pay Now</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </View>
+        <View style={styles.method}>
+
+          <Ionicons
+            name="card-outline"
+            color="#2463FF"
+            size={28}
+          />
+
+          <Text style={styles.value}>
+            {paymentMethod
+              ? t(paymentMethod, {
+                  defaultValue: paymentMethod,
+                })
+              : t('notProvided')}
+          </Text>
+
+        </View>
+
+      </View>
+
+      <Text style={styles.notice}>
+        {t('demoPaymentNotice')}
+      </Text>
+
+      <View style={styles.row}>
+
+        <Text style={styles.totalLabel}>
+          {t('total')}
+        </Text>
+
+        <Text style={styles.total}>
+          {amount}
+        </Text>
+
+      </View>
+
+      {!!error && (
+        <Text style={styles.error}>
+          {t(error)}
+        </Text>
+      )}
+
+      <Pressable
+        onPress={handlePayment}
+        disabled={
+          processing ||
+          !paymentMethod ||
+          booking.price === null ||
+          booking.status !== 'pending'
+        }
+        style={[
+          styles.payButton,
+          (
+            processing ||
+            !paymentMethod ||
+            booking.price === null ||
+            booking.status !== 'pending'
+          ) && { opacity: 0.5 },
+        ]}
+      >
+
+        {processing ? (
+
+          <ActivityIndicator
+            color="#FFFFFF"
+          />
+
+        ) : (
+
+          <Text style={styles.payText}>
+            {t('payNow')}
+          </Text>
+
+        )}
+
+      </Pressable>
+
+    </ScrollView>
   );
 }
 
-const BLUE = '#2864F6';
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  blueHeader: {
-    backgroundColor: BLUE,
-    paddingBottom: 30, borderBottomLeftRadius: 5,
-    borderBottomRightRadius: 5
+
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
   },
+
+  content: {
+    padding: 22,
+    paddingTop: 45,
+    paddingBottom: 40,
+    width: '100%',
+    maxWidth: 550,
+    alignSelf: 'center',
+  },
+
   header: {
-    flexDirection: 'row', alignItems: 'center',
-    padding: 20, gap: 20
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 25,
   },
-  back: { fontSize: 32, color: '#fff' },
-  title: { color: '#fff', fontSize: 20, fontWeight: 'bold' },
-  price: {
-    color: '#fff', fontSize: 34,
-    fontWeight: 'bold', textAlign: 'center'
+
+  title: {
+    color: '#2463FF',
+    fontSize: 22,
+    fontWeight: '700',
+    textAlign: 'center',
+    flexShrink: 1,
   },
-  content: { padding: 22, paddingBottom: 40 },
-  doctorCard: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingVertical: 10
+
+  card: {
+    backgroundColor: '#E8EEFF',
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 18,
   },
+
   avatar: {
-    width: 65, height: 65, borderRadius: 33,
-    backgroundColor: '#DCE6FF',
-    justifyContent: 'center', alignItems: 'center',
-    marginRight: 12
+    width: 75,
+    height: 75,
+    borderRadius: 38,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 15,
   },
-  avatarText: { fontSize: 32 },
-  doctorName: { color: BLUE, fontWeight: 'bold', fontSize: 15 },
-  specialty: { color: '#777', fontSize: 11 },
-  rating: { color: BLUE, fontSize: 13, marginTop: 5 },
-  line: {
-    height: 1, backgroundColor: '#B6C8FF',
-    marginVertical: 20
+
+  doctorName: {
+    color: '#18213D',
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
   },
-  infoRow: {
-    flexDirection: 'row', justifyContent: 'space-between',
-    marginBottom: 13, alignItems: 'center'
+
+  description: {
+    color: '#64748B',
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 5,
   },
-  label: { color: '#8BA5EC', fontSize: 12 },
-  value: { color: '#333', fontSize: 12, fontWeight: '600' },
-  button: {
-    backgroundColor: BLUE, borderRadius: 25,
-    padding: 15, alignItems: 'center',
-    marginTop: 45, marginHorizontal: 10
+
+  sectionTitle: {
+    color: '#18213D',
+    fontSize: 17,
+    fontWeight: '700',
+    marginBottom: 8,
   },
-  buttonText: { color: '#fff', fontWeight: 'bold' }
+
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginVertical: 10,
+  },
+
+  label: {
+    color: '#64748B',
+    fontSize: 14,
+    flexShrink: 1,
+  },
+
+  value: {
+    color: '#18213D',
+    fontSize: 14,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+
+  link: {
+    color: '#2463FF',
+    fontWeight: '700',
+  },
+
+  method: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 15,
+    padding: 15,
+  },
+
+  notice: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#64748B',
+    marginBottom: 20,
+  },
+
+  totalLabel: {
+    color: '#18213D',
+    fontSize: 20,
+    fontWeight: '700',
+  },
+
+  total: {
+    color: '#2463FF',
+    fontSize: 23,
+    fontWeight: '800',
+  },
+
+  payButton: {
+    backgroundColor: '#2463FF',
+    borderRadius: 27,
+    padding: 17,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+
+  payText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+
+  error: {
+    color: '#DC2626',
+    fontSize: 13,
+    marginTop: 10,
+  },
+
+  empty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 20,
+    padding: 20,
+  },
+
 });

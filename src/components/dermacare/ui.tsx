@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from './theme';
 
+import { useTranslation } from 'react-i18next';
+
 export type IconName = keyof typeof Ionicons.glyphMap;
 
 export function T({ style, ...p }: React.ComponentProps<typeof Text>) {
@@ -20,9 +22,24 @@ export function Page({ title, children, right, scroll = true, bottom, pad = 24 }
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
       <View style={{ paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable onPress={() => nav.goBack()} hitSlop={10} style={s.hbtn}><Ionicons name="chevron-back" size={24} color={colors.primary} /></Pressable>
+        <Pressable
+  onPress={() => nav.goBack()}
+  hitSlop={10}
+  style={{
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  }}
+>
+  <Ionicons
+    name="chevron-back"
+    size={24}
+    color={colors.primary}
+  />
+</Pressable>
         <T style={{ color: colors.primary, fontSize: 18, fontWeight: '700' }}>{title}</T>
-        <View style={s.hbtn} />
+        <View style={{ width: 40, height: 40 }} />
         {right ? <View style={{ position: 'absolute', right: 20, bottom: 20 }}>{right}</View> : null}
       </View>
       {scroll ? (
@@ -78,26 +95,117 @@ export function Person({ size, icon = 'person' }: { size: number; icon?: IconNam
 }
 
 /** Blue rounded bottom navigation used on Notification / Message / Doctor / Schedule */
-export function BottomNav({ active }: { active: 0 | 1 | 2 | 3 }) {
+
+export function BottomNav({
+  active,
+}: {
+  active: 0 | 1 | 2 | 3;
+}) {
+
   const nav = useNavigation<any>();
+
   const insets = useSafeAreaInsets();
-  const tabs: { icon: IconName; to: string }[] = [
-    { icon: 'home-outline', to: 'Profile' },
-    { icon: 'chatbubble-outline', to: 'Message' },
-    { icon: 'person-outline', to: 'DoctorProfile' },
-    { icon: 'calendar-outline', to: 'Schedule' },
+
+  const { t } = useTranslation();
+
+  const tabs: {
+    icon: IconName;
+    to: string;
+    label: string;
+  }[] = [
+
+    {
+      icon: 'person-circle-outline',
+      to: 'Profile',
+      label: 'profile',
+    },
+
+    {
+      icon: 'chatbubble-outline',
+      to: 'Message',
+      label: 'messages',
+    },
+
+    {
+      icon: 'people-outline',
+      to: 'DoctorProfile',
+      label: 'doctors',
+    },
+
+    {
+      icon: 'calendar-outline',
+      to: 'Schedule',
+      label: 'schedule',
+    },
+
   ];
+
   return (
-    <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 10, paddingTop: 8, backgroundColor: '#fff' }}>
-      <View style={{ height: 54, borderRadius: 27, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 12 }}>
-        {tabs.map((t, i) => (
-          <Pressable key={t.to} onPress={() => i !== active && nav.navigate(t.to)} style={{ width: 44, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: i === active ? '#ffffff33' : 'transparent' }}>
-            <Ionicons name={t.icon} size={24} color="#fff" />
+    <View style={{
+      paddingHorizontal: 12,
+      paddingBottom: insets.bottom + 10,
+      paddingTop: 8,
+      backgroundColor: '#FFFFFF',
+    }}>
+
+      <View style={{
+        minHeight: 68,
+        borderRadius: 28,
+        backgroundColor: colors.primary,
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 5,
+      }}>
+
+        {tabs.map((item, index) => (
+
+          <Pressable
+            key={item.to}
+            onPress={() => nav.navigate(item.to)}
+            accessibilityLabel={t(item.label)}
+            accessibilityState={{
+              selected: active === index,
+            }}
+            style={{
+              flex: 1,
+              minHeight: 55,
+              paddingHorizontal: 3,
+              paddingVertical: 7,
+              borderRadius: 20,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor:
+                active === index
+                  ? '#FFFFFF33'
+                  : 'transparent',
+            }}
+          >
+
+            <Ionicons
+              name={item.icon}
+              size={23}
+              color="#FFFFFF"
+            />
+
+            <Text
+              numberOfLines={2}
+              style={{
+                color: '#FFFFFF',
+                fontSize: 10,
+                fontWeight: '600',
+                textAlign: 'center',
+                marginTop: 5,
+              }}
+            >
+              {t(item.label)}
+            </Text>
+
           </Pressable>
+
         ))}
+
       </View>
+
     </View>
   );
 }
-
-const s = StyleSheet.create({ hbtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' } });

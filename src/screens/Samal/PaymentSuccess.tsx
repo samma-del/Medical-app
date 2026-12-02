@@ -1,9 +1,19 @@
 
 import React from 'react';
+
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  StatusBar
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  StyleSheet,
 } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTranslation } from 'react-i18next';
+
+import { useBooking } from '../../context/BookingContext';
 
 type Props = {
   onBack?: () => void;
@@ -11,94 +21,277 @@ type Props = {
 };
 
 export default function PaymentSuccess({
-  onBack, onDone
+  onBack,
+  onDone,
 }: Props) {
+
+  const { t } = useTranslation();
+
+  const {
+    booking,
+    clearBooking,
+    processing,
+  } = useBooking();
+
+  const successful =
+
+    booking?.status === 'confirmed' &&
+
+    booking?.paymentStatus === 'paid' &&
+
+    booking?.serverId !== undefined;
+
+  const handleDone = () => {
+
+    if (processing) return;
+
+    clearBooking();
+
+    onDone?.();
+
+  };
+
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
 
-      <TouchableOpacity style={styles.backButton} onPress={onBack}>
-        <Text style={styles.back}>‹</Text>
-      </TouchableOpacity>
+      {successful && booking ? (
 
-      <View style={styles.center}>
-        <View style={styles.checkCircle}>
-          <Text style={styles.check}>✓</Text>
-        </View>
+        <>
 
-        <Text style={styles.congratulation}>Congratulation</Text>
-        <Text style={styles.subtitle}>Payment is Successfully</Text>
+          <View style={styles.circle}>
 
-        <View style={styles.receipt}>
-          <Text style={styles.receiptTitle}>
-            You have successfully booked an appointment at
-          </Text>
+            <Ionicons
+              name="checkmark"
+              size={75}
+              color="#FFFFFF"
+            />
 
-          <Text style={styles.doctorName}>
-            Dr. Olivia Turner, M.D.
-          </Text>
-
-          <View style={styles.dateRow}>
-            <Text style={styles.date}>▣ March 24, Year</Text>
-            <Text style={styles.date}>◷ 10:00 AM</Text>
           </View>
-        </View>
 
-        <TouchableOpacity style={styles.doneButton} onPress={onDone}>
-          <Text style={styles.doneText}>Done</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+          <Text style={styles.title}>
+            {t('congratulations')}
+          </Text>
+
+          <Text style={styles.subtitle}>
+            {t('demoPaymentSuccess')}
+          </Text>
+
+          <View style={styles.card}>
+
+            <Text style={styles.name}>
+              {booking.doctor.name}
+            </Text>
+
+            <Text style={styles.description}>
+              {booking.doctor.specialty}
+            </Text>
+
+            <View style={styles.row}>
+
+              <Text style={styles.description}>
+                {t('date')}
+              </Text>
+
+              <Text style={styles.value}>
+                {booking.date}
+              </Text>
+
+            </View>
+
+            <View style={styles.row}>
+
+              <Text style={styles.description}>
+                {t('time')}
+              </Text>
+
+              <Text style={styles.value}>
+                {booking.time}
+              </Text>
+
+            </View>
+
+            <View style={styles.row}>
+
+              <Text style={styles.description}>
+                {t('total')}
+              </Text>
+
+              <Text style={styles.price}>
+                {booking.price?.toLocaleString()} ₸
+              </Text>
+
+            </View>
+
+            <Text style={styles.confirmed}>
+              {t('appointmentConfirmed')}
+            </Text>
+
+          </View>
+
+          <Text style={styles.notice}>
+            {t('demoBookingSuccess')}
+          </Text>
+
+          <Pressable
+            onPress={handleDone}
+            disabled={processing}
+            style={styles.button}
+          >
+
+            <Text style={styles.buttonText}>
+              {t('allAppointments')}
+            </Text>
+
+          </Pressable>
+
+        </>
+
+      ) : (
+
+        <>
+
+          <Ionicons
+            name="alert-circle-outline"
+            size={80}
+            color="#2463FF"
+          />
+
+          <Text style={styles.title}>
+            {t('noActiveBooking')}
+          </Text>
+
+          <Pressable
+            style={styles.button}
+            onPress={onBack}
+          >
+
+            <Text style={styles.buttonText}>
+              {t('back')}
+            </Text>
+
+          </Pressable>
+
+        </>
+
+      )}
+
+    </ScrollView>
   );
 }
 
-const BLUE = '#2864F6';
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BLUE },
-  backButton: { position: 'absolute', top: 20, left: 25 },
-  back: { fontSize: 34, color: '#fff' },
-  center: {
-    flex: 1, alignItems: 'center',
-    justifyContent: 'center', padding: 25
+
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
   },
-  checkCircle: {
-    width: 150, height: 150, borderRadius: 75,
-    borderWidth: 5, borderColor: '#fff',
-    justifyContent: 'center', alignItems: 'center',
-    marginBottom: 30
+
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+    maxWidth: 550,
+    alignSelf: 'center',
+    padding: 25,
+    paddingVertical: 45,
   },
-  check: { color: '#fff', fontSize: 85, fontWeight: '300' },
-  congratulation: {
-    color: '#fff', fontSize: 28,
-    fontWeight: 'bold', textAlign: 'center'
+
+  circle: {
+    width: 135,
+    height: 135,
+    borderRadius: 68,
+    backgroundColor: '#2463FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 30,
   },
+
+  title: {
+    color: '#2463FF',
+    fontSize: 27,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+
   subtitle: {
-    color: '#fff', fontSize: 16,
-    marginTop: 5, marginBottom: 40
+    color: '#64748B',
+    fontSize: 15,
+    lineHeight: 23,
+    textAlign: 'center',
+    marginTop: 12,
+    marginBottom: 25,
   },
-  receipt: {
-    borderWidth: 1, borderColor: '#fff',
-    borderRadius: 15, padding: 20,
-    width: '100%', alignItems: 'center'
+
+  card: {
+    backgroundColor: '#E8EEFF',
+    width: '100%',
+    borderRadius: 22,
+    padding: 22,
   },
-  receiptTitle: {
-    color: '#fff', fontSize: 12,
-    textAlign: 'center', lineHeight: 19
+
+  name: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#18213D',
   },
-  doctorName: {
-    color: '#fff', fontWeight: 'bold',
-    fontSize: 16, marginTop: 12
+
+  description: {
+    fontSize: 14,
+    color: '#64748B',
+    marginTop: 5,
   },
-  dateRow: {
-    flexDirection: 'row', justifyContent: 'space-around',
-    width: '100%', marginTop: 12
+
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 18,
   },
-  date: { color: '#fff', fontSize: 12 },
-  doneButton: {
-    marginTop: 40, backgroundColor: '#fff',
-    paddingVertical: 14, borderRadius: 25,
-    width: '80%', alignItems: 'center'
+
+  value: {
+    color: '#18213D',
+    fontWeight: '700',
   },
-  doneText: { color: BLUE, fontWeight: 'bold' }
+
+  price: {
+    color: '#2463FF',
+    fontSize: 20,
+    fontWeight: '800',
+  },
+
+  confirmed: {
+    color: '#15803D',
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 25,
+  },
+
+  notice: {
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 18,
+    fontSize: 12,
+    marginTop: 20,
+  },
+
+  button: {
+    backgroundColor: '#2463FF',
+    borderRadius: 27,
+    padding: 17,
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 25,
+  },
+
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+
 });

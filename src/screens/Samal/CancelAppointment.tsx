@@ -1,9 +1,23 @@
 
 import React, { useState } from 'react';
+
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  TextInput, Alert, ScrollView
+  Text,
+  View,
+  TextInput,
+  ScrollView,
+  Pressable,
+  StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTranslation } from 'react-i18next';
+
+import {
+  useBooking,
+} from '../../context/BookingContext';
 
 type Props = {
   onBack?: () => void;
@@ -11,139 +25,309 @@ type Props = {
 };
 
 const reasons = [
-  'Rescheduling',
-  'Weather Conditions',
-  'Unexpected Work',
-  'Others'
+  'reasonSchedule',
+  'reasonPersonal',
+  'reasonAnotherDoctor',
+  'reasonOther',
 ];
 
 export default function CancelAppointment({
-  onBack, onConfirm
+  onBack,
+  onConfirm,
 }: Props) {
-  const [reason, setReason] = useState('');
-  const [details, setDetails] = useState('');
 
-  const handleCancel = () => {
-    if (!reason) {
-      Alert.alert('Select Reason', 'Please select a reason.');
-      return;
+  const { t } = useTranslation();
+
+  const {
+    selectedAppointment,
+    cancelAppointment,
+    processing,
+    error,
+  } = useBooking();
+
+  const [reason, setReason] = useState('');
+
+  const [customReason, setCustomReason] =
+    useState('');
+
+  const handleCancel = async () => {
+
+    if (
+      !selectedAppointment ||
+      !reason ||
+      processing
+    ) return;
+
+    const value = reason === 'reasonOther'
+      ? customReason.trim()
+      : reason;
+
+    if (!value) return;
+
+    const success =
+      await cancelAppointment(
+        selectedAppointment.id,
+        value
+      );
+
+    if (success) {
+      onConfirm?.(value);
     }
 
-    Alert.alert(
-      'Cancel Appointment',
-      'Are you sure you want to cancel this appointment?',
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Yes',
-          onPress: () => onConfirm?.(
-            reason === 'Others' && details.trim()
-              ? details.trim()
-              : reason
-          )
-        }
-      ]
-    );
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
+
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack}>
-          <Text style={styles.back}>‹</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Cancel Appointment</Text>
+
+        <Pressable
+          onPress={onBack}
+          disabled={processing}
+        >
+          <Ionicons
+            name="chevron-back"
+            size={26}
+            color="#2463FF"
+          />
+        </Pressable>
+
+        <Text style={styles.title}>
+          {t('cancelAppointment')}
+        </Text>
+
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.description}>
-          Please select the reason for cancelling your appointment.
-          This helps us improve our services.
-        </Text>
+      {selectedAppointment && (
 
-        {reasons.map(item => (
-          <TouchableOpacity
-            key={item}
-            style={[
-              styles.reason,
-              reason === item && styles.selected
-            ]}
-            onPress={() => setReason(item)}
-          >
-            <View style={[
-              styles.radio,
-              reason === item && styles.radioActive
-            ]}>
-              {reason === item && <View style={styles.dot} />}
-            </View>
-            <Text style={styles.reasonText}>{item}</Text>
-          </TouchableOpacity>
-        ))}
+        <View style={styles.card}>
 
-        <Text style={styles.description}>
-          You can provide additional details about your cancellation.
-        </Text>
+          <Text style={styles.doctorName}>
+            {selectedAppointment.doctor.name}
+          </Text>
+
+          <Text style={styles.description}>
+            {selectedAppointment.date}
+            {' · '}
+            {selectedAppointment.time}
+          </Text>
+
+        </View>
+
+      )}
+
+      <Text style={styles.description}>
+        {t('demoCancellationNotice')}
+      </Text>
+
+      <Text style={styles.heading}>
+        {t('chooseCancellationReason')}
+      </Text>
+
+      {reasons.map(item => (
+
+        <Pressable
+          key={item}
+          onPress={() => setReason(item)}
+          disabled={processing}
+          style={[
+            styles.option,
+            reason === item &&
+              styles.activeOption,
+          ]}
+        >
+
+          <Ionicons
+            name={
+              reason === item
+                ? 'radio-button-on'
+                : 'radio-button-off'
+            }
+            size={23}
+            color="#2463FF"
+          />
+
+          <Text style={styles.optionText}>
+            {t(item)}
+          </Text>
+
+        </Pressable>
+
+      ))}
+
+      {reason === 'reasonOther' && (
 
         <TextInput
-          style={styles.textarea}
+          value={customReason}
+          onChangeText={setCustomReason}
+          placeholder={t('enterReason')}
           multiline
-          placeholder="Enter Your Reason Here..."
-          placeholderTextColor="#91A7E9"
-          value={details}
-          onChangeText={setDetails}
-          textAlignVertical="top"
+          maxLength={500}
+          editable={!processing}
+          style={styles.input}
         />
 
-        <TouchableOpacity style={styles.button} onPress={handleCancel}>
-          <Text style={styles.buttonText}>Cancel Appointment</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </View>
+      )}
+
+      {!!error && (
+        <Text style={styles.error}>
+          {t(error)}
+        </Text>
+      )}
+
+      <Pressable
+        onPress={handleCancel}
+        disabled={
+          processing ||
+          !selectedAppointment ||
+          !reason ||
+          (
+            reason === 'reasonOther' &&
+            !customReason.trim()
+          )
+        }
+        style={[
+          styles.button,
+          (
+            processing ||
+            !selectedAppointment ||
+            !reason ||
+            (
+              reason === 'reasonOther' &&
+              !customReason.trim()
+            )
+          ) && { opacity: 0.5 },
+        ]}
+      >
+
+        {processing ? (
+
+          <ActivityIndicator
+            color="#FFFFFF"
+          />
+
+        ) : (
+
+          <Text style={styles.buttonText}>
+            {t('confirmCancellation')}
+          </Text>
+
+        )}
+
+      </Pressable>
+
+    </ScrollView>
   );
 }
 
-const BLUE = '#2864F6';
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+
+  content: {
+    padding: 22,
+    paddingTop: 45,
+    paddingBottom: 40,
+    width: '100%',
+    maxWidth: 550,
+    alignSelf: 'center',
+  },
+
   header: {
-    flexDirection: 'row', alignItems: 'center',
-    padding: 20, gap: 18
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 25,
   },
-  back: { color: BLUE, fontSize: 32 },
-  title: { color: BLUE, fontSize: 20, fontWeight: 'bold' },
-  content: { paddingHorizontal: 25, paddingBottom: 40 },
+
+  title: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#2463FF',
+    flexShrink: 1,
+  },
+
+  card: {
+    backgroundColor: '#E8EEFF',
+    borderRadius: 18,
+    padding: 20,
+    marginBottom: 20,
+  },
+
+  doctorName: {
+    color: '#18213D',
+    fontWeight: '700',
+    fontSize: 17,
+  },
+
   description: {
-    fontSize: 12, color: '#777',
-    lineHeight: 19, marginBottom: 18
+    color: '#64748B',
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 8,
   },
-  reason: {
-    flexDirection: 'row', alignItems: 'center',
-    padding: 12, borderRadius: 20, marginBottom: 5
+
+  heading: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#18213D',
+    marginVertical: 20,
   },
-  selected: { backgroundColor: '#CBD8FF' },
-  radio: {
-    width: 17, height: 17, borderRadius: 9,
-    borderWidth: 1.5, borderColor: BLUE,
-    justifyContent: 'center', alignItems: 'center',
-    marginRight: 10
+
+  option: {
+    backgroundColor: '#E8EEFF',
+    padding: 16,
+    borderRadius: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  radioActive: { borderColor: BLUE },
-  dot: {
-    width: 9, height: 9, borderRadius: 5,
-    backgroundColor: BLUE
+
+  activeOption: {
+    borderColor: '#2463FF',
   },
-  reasonText: { fontSize: 13, color: '#555' },
-  textarea: {
-    height: 130, backgroundColor: '#EDF2FF',
-    borderRadius: 15, padding: 15,
-    color: '#333', fontSize: 13
+
+  optionText: {
+    fontSize: 14,
+    color: '#18213D',
+    flex: 1,
   },
+
+  input: {
+    backgroundColor: '#E8EEFF',
+    borderRadius: 15,
+    padding: 15,
+    minHeight: 100,
+    textAlignVertical: 'top',
+  },
+
   button: {
-    backgroundColor: BLUE, borderRadius: 25,
-    padding: 15, alignItems: 'center',
-    marginTop: 40, alignSelf: 'center',
-    width: '85%'
+    backgroundColor: '#2463FF',
+    padding: 17,
+    borderRadius: 27,
+    alignItems: 'center',
+    marginTop: 25,
   },
-  buttonText: { color: '#fff', fontWeight: 'bold' }
+
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+
+  error: {
+    color: '#DC2626',
+    marginTop: 15,
+  },
+
 });

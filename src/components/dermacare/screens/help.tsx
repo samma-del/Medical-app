@@ -1,100 +1,524 @@
+
 import React, { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View, Linking } from 'react-native';
+
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
+
 import { Ionicons } from '@expo/vector-icons';
+
 import { useNavigation } from '@react-navigation/native';
-import { Chip, T } from '../ui';
-import { colors } from '../theme';
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-function HelpHeader({ active, q, setQ }: { active: 'faq' | 'contact'; q: string; setQ: (v: string) => void }) {
-  const nav = useNavigation<any>();
+import { useTranslation } from 'react-i18next';
+
+import { colors } from '../theme';
+
+type HelpTab = 'faq' | 'contact';
+
+// HEADER
+
+function HelpHeader({
+  active,
+  query,
+  setQuery,
+}: {
+  active: HelpTab;
+  query: string;
+  setQuery: (value: string) => void;
+}) {
+
+  const navigation = useNavigation<any>();
+
   const insets = useSafeAreaInsets();
+
+  const { t } = useTranslation();
+
   return (
     <View>
-      <View style={{ backgroundColor: colors.primary, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Pressable onPress={() => nav.goBack()} hitSlop={10} style={{ width: 40 }}><Ionicons name="chevron-back" size={24} color="#fff" /></Pressable>
-          <T style={{ color: '#fff', fontSize: 18, fontWeight: '700' }}>Help Center</T>
-          <View style={{ width: 40 }} />
-        </View>
-        <T style={{ color: '#fff', fontSize: 12, textAlign: 'center', marginTop: 6, marginBottom: 14 }}>How Can We Help You?</T>
-        <View style={{ height: 40, borderRadius: 20, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 }}>
-          <Ionicons name="search" size={18} color={colors.primary} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Search..." placeholderTextColor={colors.grey} style={{ flex: 1, marginLeft: 8, fontSize: 13 }} />
-        </View>
-      </View>
-      <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingVertical: 14 }}>
-        {(['faq', 'contact'] as const).map((k) => (
-          <Pressable key={k} onPress={() => active !== k && nav.replace(k === 'faq' ? 'HelpFAQ' : 'HelpContact')}
-            style={{ flex: 1, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: active === k ? colors.primary : colors.soft }}>
-            <T style={{ fontSize: 14, fontWeight: '600', color: active === k ? '#fff' : colors.primary }}>{k === 'faq' ? 'FAQ' : 'Contact Us'}</T>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
 
-/* 13a. Help center - FAQ */
-const topics = ['Popular Topic', 'General', 'Services'];
-const body = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent tortor placerat a. Proin ac diam quam. Aenean in sagittis magna, ut feugiat diam.';
-export function HelpFAQScreen() {
-  const [topic, setTopic] = useState('Popular Topic');
-  const [open, setOpen] = useState<number | null>(0);
-  const [q, setQ] = useState('');
-  return (
-    <View style={{ flex: 1, backgroundColor: '#fff' }}>
-      <HelpHeader active="faq" q={q} setQ={setQ} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
-          {topics.map((t) => <Chip key={t} label={t} active={topic === t} onPress={() => setTopic(t)} style={{ height: 26, paddingHorizontal: 14 }} />)}
-        </View>
-        {[0, 1, 2, 3, 4, 5, 6].filter((i) => !q || 'lorem ipsum dolor sit amet?'.includes(q.toLowerCase())).map((i) => (
-          <Pressable key={i} onPress={() => setOpen(open === i ? null : i)} style={{ backgroundColor: colors.soft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, marginBottom: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <T style={{ flex: 1, fontSize: 12 }}>Lorem ipsum dolor sit amet?</T>
-              <Ionicons name={open === i ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
-            </View>
-            {open === i ? <T style={{ fontSize: 11, lineHeight: 17, marginTop: 10, color: '#333' }}>{body}</T> : null}
-          </Pressable>
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
+      <View style={[
+        styles.header,
+        { paddingTop: insets.top + 14 },
+      ]}>
 
-/* 13b. Help center - Contact us */
-const contacts: { icon: keyof typeof Ionicons.glyphMap; label: string; detail: string; url: string }[] = [
-  { icon: 'headset', label: 'Customer Service', detail: '+1 (800) 123 4567', url: 'tel:+18001234567' },
-  { icon: 'globe-outline', label: 'Website', detail: 'www.dermacare.app', url: 'https://www.dermacare.app' },
-  { icon: 'logo-whatsapp', label: 'Whatsapp', detail: '+1 (800) 123 4567', url: 'https://wa.me/18001234567' },
-  { icon: 'logo-facebook', label: 'Facebook', detail: 'facebook.com/dermacare', url: 'https://facebook.com' },
-  { icon: 'logo-instagram', label: 'Instagram', detail: '@dermacare', url: 'https://instagram.com' },
-];
-export function HelpContactScreen() {
-  const [q, setQ] = useState('');
-  const [open, setOpen] = useState<number | null>(null);
-  return (
-    <View style={{ flex: 1, backgroundColor: '#fff' }}>
-      <HelpHeader active="contact" q={q} setQ={setQ} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 6 }}>
-        {contacts.map((c, i) => (
-          <View key={c.label} style={{ marginBottom: 12 }}>
-            <Pressable onPress={() => setOpen(open === i ? null : i)} style={{ flexDirection: 'row', alignItems: 'center', height: 44 }}>
-              <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={c.icon} size={17} color="#fff" />
-              </View>
-              <T style={{ flex: 1, marginLeft: 14, fontSize: 14, fontWeight: '600' }}>{c.label}</T>
-              <Ionicons name={open === i ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+        <View style={styles.headerRow}>
+
+          <Pressable
+            onPress={() => navigation.goBack()}
+          >
+
+            <Ionicons
+              name="chevron-back"
+              color="#FFFFFF"
+              size={27}
+            />
+
+          </Pressable>
+
+          <Text style={styles.title}>
+            {t('helpCenter')}
+          </Text>
+
+        </View>
+
+        <Text style={styles.subtitle}>
+          {t('howCanWeHelp')}
+        </Text>
+
+        {active === 'faq' && (
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('search')}
+            placeholderTextColor="#8798B7"
+            style={styles.search}
+          />
+        )}
+
+      </View>
+
+      <View style={styles.tabs}>
+
+        {(['faq', 'contact'] as const).map(
+          (item) => (
+
+            <Pressable
+              key={item}
+              onPress={() => {
+
+                if (active !== item) {
+
+                  navigation.replace(
+                    item === 'faq'
+                      ? 'HelpFAQ'
+                      : 'HelpContact'
+                  );
+
+                }
+
+              }}
+              style={[
+                styles.tab,
+                active === item && styles.activeTab,
+              ]}
+            >
+
+              <Text style={[
+                styles.tabText,
+                active === item && styles.white,
+              ]}>
+                {t(
+                  item === 'faq'
+                    ? 'faq'
+                    : 'contactUs'
+                )}
+              </Text>
+
             </Pressable>
-            {open === i ? (
-              <Pressable onPress={() => Linking.openURL(c.url).catch(() => {})} style={{ marginLeft: 46, marginTop: 2 }}>
-                <T style={{ color: colors.primary, fontSize: 13 }}>{c.detail}</T>
-              </Pressable>
-            ) : null}
-          </View>
-        ))}
-      </ScrollView>
+
+          )
+        )}
+
+      </View>
+
     </View>
   );
 }
+
+// FAQ DATA
+
+const questions = [
+  {
+    id: 1,
+    category: 'services',
+    question: 'faqBookingQuestion',
+    answer: 'faqBookingAnswer',
+  },
+
+  {
+    id: 2,
+    category: 'services',
+    question: 'faqCancelQuestion',
+    answer: 'faqCancelAnswer',
+  },
+
+  {
+    id: 3,
+    category: 'general',
+    question: 'faqLanguageQuestion',
+    answer: 'faqLanguageAnswer',
+  },
+
+  {
+    id: 4,
+    category: 'general',
+    question: 'faqPaymentQuestion',
+    answer: 'faqPaymentAnswer',
+  },
+
+  {
+    id: 5,
+    category: 'services',
+    question: 'faqMessageQuestion',
+    answer: 'faqMessageAnswer',
+  },
+
+  {
+    id: 6,
+    category: 'general',
+    question: 'faqProfileQuestion',
+    answer: 'faqProfileAnswer',
+  },
+];
+
+const topics = [
+  'all',
+  'general',
+  'services',
+] as const;
+
+// FAQ SCREEN
+
+export function HelpFAQScreen() {
+
+  const { t } = useTranslation();
+
+  const [query, setQuery] = useState('');
+
+  const [topic, setTopic] =
+    useState<string>('all');
+
+  const [opened, setOpened] =
+    useState<number | null>(null);
+
+  const filtered = questions.filter((item) => {
+
+    const value = query.toLowerCase().trim();
+
+    const matchesTopic =
+      topic === 'all' ||
+      topic === item.category;
+
+    const matchesSearch =
+      t(item.question).toLowerCase().includes(value) ||
+      t(item.answer).toLowerCase().includes(value);
+
+    return matchesTopic && matchesSearch;
+
+  });
+
+  return (
+    <View style={styles.container}>
+
+      <HelpHeader
+        active="faq"
+        query={query}
+        setQuery={setQuery}
+      />
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+      >
+
+        <View style={styles.topics}>
+
+          {topics.map((item) => (
+
+            <Pressable
+              key={item}
+              onPress={() => setTopic(item)}
+              style={[
+                styles.topic,
+                topic === item && styles.activeTab,
+              ]}
+            >
+
+              <Text style={[
+                styles.tabText,
+                topic === item && styles.white,
+              ]}>
+                {t(item)}
+              </Text>
+
+            </Pressable>
+
+          ))}
+
+        </View>
+
+        {filtered.map((item) => (
+
+          <Pressable
+            key={item.id}
+            onPress={() =>
+              setOpened(
+                opened === item.id
+                  ? null
+                  : item.id
+              )
+            }
+            style={styles.card}
+          >
+
+            <View style={styles.questionRow}>
+
+              <Text style={styles.question}>
+                {t(item.question)}
+              </Text>
+
+              <Ionicons
+                name={
+                  opened === item.id
+                    ? 'chevron-up'
+                    : 'chevron-down'
+                }
+                color={colors.primary}
+                size={21}
+              />
+
+            </View>
+
+            {opened === item.id && (
+
+              <Text style={styles.answer}>
+                {t(item.answer)}
+              </Text>
+
+            )}
+
+          </Pressable>
+
+        ))}
+
+        {filtered.length === 0 && (
+          <Text style={styles.answer}>
+            {t('noResults')}
+          </Text>
+        )}
+
+      </ScrollView>
+
+    </View>
+  );
+}
+
+// CONTACT SCREEN
+
+export function HelpContactScreen() {
+
+  const { t } = useTranslation();
+
+  const [query, setQuery] = useState('');
+
+  return (
+    <View style={styles.container}>
+
+      <HelpHeader
+        active="contact"
+        query={query}
+        setQuery={setQuery}
+      />
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+      >
+
+        <View style={styles.contactCard}>
+
+          <View style={styles.contactIcon}>
+
+            <Ionicons
+              name="headset-outline"
+              size={45}
+              color={colors.primary}
+            />
+
+          </View>
+
+          <Text style={styles.contactTitle}>
+            {t('customerService')}
+          </Text>
+
+          <Text style={[
+            styles.answer,
+            { textAlign: 'center' },
+          ]}>
+            {t('supportUnavailable')}
+          </Text>
+
+        </View>
+
+        <View style={styles.card}>
+
+          <Text style={styles.question}>
+            {t('clinicInformation')}
+          </Text>
+
+          <Text style={styles.answer}>
+            {t('confirmClinicInformation')}
+          </Text>
+
+        </View>
+
+      </ScrollView>
+
+    </View>
+  );
+}
+
+// STYLES
+
+const styles = StyleSheet.create({
+
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+
+  header: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+  },
+
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+  },
+
+  title: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '800',
+  },
+
+  subtitle: {
+    color: '#FFFFFF',
+    textAlign: 'center',
+    fontSize: 16,
+    marginVertical: 20,
+  },
+
+  search: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 25,
+    padding: 13,
+    color: '#18213D',
+    fontSize: 14,
+  },
+
+  tabs: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 20,
+  },
+
+  tab: {
+    flex: 1,
+    backgroundColor: '#E8EEFF',
+    borderRadius: 25,
+    padding: 13,
+    alignItems: 'center',
+  },
+
+  activeTab: {
+    backgroundColor: colors.primary,
+  },
+
+  tabText: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+
+  white: {
+    color: '#FFFFFF',
+  },
+
+  content: {
+    width: '100%',
+    maxWidth: 650,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 30,
+  },
+
+  topics: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 20,
+  },
+
+  topic: {
+    backgroundColor: '#E8EEFF',
+    paddingVertical: 9,
+    paddingHorizontal: 17,
+    borderRadius: 20,
+  },
+
+  card: {
+    backgroundColor: '#E8EEFF',
+    borderRadius: 16,
+    padding: 17,
+    marginBottom: 13,
+  },
+
+  questionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+
+  question: {
+    flex: 1,
+    color: '#18213D',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+
+  answer: {
+    color: '#64748B',
+    fontSize: 14,
+    lineHeight: 22,
+    marginTop: 12,
+  },
+
+  contactCard: {
+    backgroundColor: '#E8EEFF',
+    borderRadius: 22,
+    padding: 25,
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+
+  contactIcon: {
+    width: 85,
+    height: 85,
+    borderRadius: 43,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+
+  contactTitle: {
+    color: colors.primary,
+    fontSize: 22,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+
+});

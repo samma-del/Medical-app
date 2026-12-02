@@ -1,155 +1,570 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+
 import {
-  View, Text, StyleSheet, ScrollView,
-  TouchableOpacity
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  StyleSheet,
+  ActivityIndicator,
 } from 'react-native';
 
-type Tab = 'Complete' | 'Upcoming' | 'Cancelled';
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTranslation } from 'react-i18next';
+
+import {
+  useBooking,
+  Booking,
+} from '../../context/BookingContext';
 
 type Props = {
-  onDetails?: () => void;
-  onReview?: () => void;
-  onCancel?: () => void;
-  onRebook?: () => void;
+
   onBack?: () => void;
+
+  onDetails?: () => void;
+
+  onCancel?: () => void;
+
+  onReview?: () => void;
+
+  onRebook?: () => void;
+
 };
 
-const doctors = [
-  { id: 1, name: 'Dr. Olivia Turner, M.D.', specialty: 'Dermato-Endocrinology' },
-  { id: 2, name: 'Dr. Alexander Bennett, Ph.D.', specialty: 'Dermato-Surgery' },
-  { id: 3, name: 'Dr. Sophia Martinez, Ph.D.', specialty: 'Cosmetic Dermatology' },
-  { id: 4, name: 'Dr. Alexander Clark, M.D.', specialty: 'Dermatology' }
-];
+type Tab =
+  | 'upcoming'
+  | 'completed'
+  | 'cancelled';
+
+const BLUE = '#2463FF';
 
 export default function AllAppointments({
-  onDetails, onReview, onCancel, onRebook, onBack
+  onBack,
+  onDetails,
+  onCancel,
+  onReview,
+  onRebook,
 }: Props) {
-  const [activeTab, setActiveTab] = useState<Tab>('Upcoming');
+
+  const { t } = useTranslation();
+
+  const {
+    upcomingAppointments,
+    completedAppointments,
+    cancelledAppointments,
+    selectAppointment,
+    rebookAppointment,
+    completeAppointment,
+    refreshAppointments,
+    loading,
+    processing,
+    error,
+  } = useBooking();
+
+  const [tab, setTab] =
+    useState<Tab>('upcoming');
+
+  useEffect(() => {
+
+    void refreshAppointments();
+
+  }, [refreshAppointments]);
+
+  const appointments: Booking[] =
+    tab === 'upcoming'
+      ? upcomingAppointments
+      : tab === 'completed'
+      ? completedAppointments
+      : cancelledAppointments;
+
+  const handleDetails = (item: Booking) => {
+
+    selectAppointment(item.id);
+
+    onDetails?.();
+
+  };
+
+  const handleCancel = (item: Booking) => {
+
+    selectAppointment(item.id);
+
+    onCancel?.();
+
+  };
+
+  const handleReview = (item: Booking) => {
+
+    selectAppointment(item.id);
+
+    onReview?.();
+
+  };
+
+  const handleRebook = (item: Booking) => {
+
+    rebookAppointment(item.id);
+
+    onRebook?.();
+
+  };
+
+  const handleComplete = async (
+    item: Booking
+  ) => {
+
+    if (processing) return;
+
+    const success =
+      await completeAppointment(item.id);
+
+    if (success) {
+
+      setTab('completed');
+
+    }
+
+  };
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
+
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack}>
-          <Text style={styles.back}>‹</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>All Appointment</Text>
+
+        <Pressable onPress={onBack}>
+          <Ionicons
+            name="chevron-back"
+            size={26}
+            color={BLUE}
+          />
+        </Pressable>
+
+        <Text style={styles.title}>
+          {t('allAppointments')}
+        </Text>
+
+        <Pressable
+          onPress={() =>
+            void refreshAppointments()
+          }
+          disabled={loading || processing}
+        >
+          <Ionicons
+            name="refresh"
+            size={23}
+            color={BLUE}
+          />
+        </Pressable>
+
       </View>
+
+      {/* TABS */}
 
       <View style={styles.tabs}>
-        {(['Complete', 'Upcoming', 'Cancelled'] as Tab[]).map(tab => (
-          <TouchableOpacity
-            key={tab}
-            style={[styles.tab, activeTab === tab && styles.activeTab]}
-            onPress={() => setActiveTab(tab)}
+
+        {(
+          [
+            'upcoming',
+            'completed',
+            'cancelled',
+          ] as const
+        ).map(item => (
+
+          <Pressable
+            key={item}
+            onPress={() => setTab(item)}
+            style={[
+              styles.tab,
+              tab === item &&
+                styles.activeTab,
+            ]}
           >
+
             <Text style={[
               styles.tabText,
-              activeTab === tab && styles.activeText
-            ]}>{tab}</Text>
-          </TouchableOpacity>
+              tab === item &&
+                styles.white,
+            ]}>
+              {t(item)}
+            </Text>
+
+          </Pressable>
+
         ))}
+
       </View>
 
-      <ScrollView contentContainerStyle={styles.list}>
-        {doctors.map(doctor => (
-          <View key={doctor.id} style={styles.card}>
-            <View style={styles.doctorRow}>
-              <View style={styles.avatar}>
-                <Text style={{ fontSize: 25 }}>👩‍⚕️</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{doctor.name}</Text>
-                <Text style={styles.specialty}>{doctor.specialty}</Text>
-                <Text style={styles.rating}>★★★★★</Text>
-              </View>
+      <Text style={styles.notice}>
+        {t('demoHistoryNotice')}
+      </Text>
+
+      {!!error && (
+
+        <Text style={styles.error}>
+          {t(error)}
+        </Text>
+
+      )}
+
+      {loading && (
+
+        <ActivityIndicator
+          size="large"
+          color={BLUE}
+        />
+
+      )}
+
+      {!loading &&
+        appointments.length === 0 && (
+
+        <View style={styles.empty}>
+
+          <Ionicons
+            name="calendar-outline"
+            size={70}
+            color="#A9BFFF"
+          />
+
+          <Text style={styles.description}>
+            {t('noAppointments')}
+          </Text>
+
+        </View>
+
+      )}
+
+      {appointments.map(item => (
+
+        <View
+          key={item.id}
+          style={styles.card}
+        >
+
+          <View style={styles.row}>
+
+            <View style={styles.avatar}>
+
+              <Ionicons
+                name="person-outline"
+                size={30}
+                color={BLUE}
+              />
+
             </View>
 
-            {activeTab === 'Upcoming' && (
-              <>
-                <Text style={styles.date}>March 24, Year  •  10:00 AM</Text>
-                <View style={styles.actions}>
-                  <TouchableOpacity style={styles.button} onPress={onDetails}>
-                    <Text style={styles.buttonText}>Details</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.button} onPress={onCancel}>
-                    <Text style={styles.buttonText}>Cancel</Text>
-                  </TouchableOpacity>
-                </View>
-              </>
-            )}
+            <View style={{ flex: 1 }}>
 
-            {activeTab === 'Complete' && (
-              <View style={styles.actions}>
-                <TouchableOpacity style={styles.button} onPress={onRebook}>
-                  <Text style={styles.buttonText}>Re-Book</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.button} onPress={onReview}>
-                  <Text style={styles.buttonText}>Add Review</Text>
-                </TouchableOpacity>
-              </View>
-            )}
+              <Text style={styles.name}>
+                {item.doctor.name}
+              </Text>
 
-            {activeTab === 'Cancelled' && (
-              <TouchableOpacity style={styles.button} onPress={onReview}>
-                <Text style={styles.buttonText}>Add Review</Text>
-              </TouchableOpacity>
-            )}
+              <Text style={styles.description}>
+                {item.doctor.specialty}
+              </Text>
+
+            </View>
+
           </View>
-        ))}
-      </ScrollView>
-    </View>
+
+          <Text style={styles.description}>
+            {item.doctor.clinic}
+          </Text>
+
+          <Text style={styles.description}>
+            {item.date} · {item.time}
+          </Text>
+
+          <Text style={styles.price}>
+            {item.price === null
+              ? t('priceOnRequest')
+              : `${item.price.toLocaleString()} ₸`}
+          </Text>
+
+          <Text style={styles.status}>
+            {t('status')}: {t(item.status)}
+          </Text>
+
+          {!!item.cancellationReason && (
+
+            <Text style={styles.description}>
+              {t('cancellationReason')}:
+              {' '}
+              {t(item.cancellationReason, {
+                defaultValue: item.cancellationReason,
+              })}
+            </Text>
+
+          )}
+
+          {item.review && (
+
+            <Text style={styles.description}>
+              ★ {item.review.rating}/5
+              {'\n'}
+              {item.review.comment}
+            </Text>
+
+          )}
+
+          <Pressable
+            style={styles.secondaryButton}
+            onPress={() =>
+              handleDetails(item)
+            }
+          >
+
+            <Text style={styles.link}>
+              {t('details')}
+            </Text>
+
+          </Pressable>
+
+          {(item.status === 'confirmed' ||
+            item.status === 'pending') && (
+
+            <Pressable
+              style={styles.secondaryButton}
+              disabled={processing}
+              onPress={() =>
+                handleCancel(item)
+              }
+            >
+
+              <Text style={styles.cancelText}>
+                {t('cancelAppointment')}
+              </Text>
+
+            </Pressable>
+
+          )}
+
+          {item.status === 'confirmed' && (
+
+            <Pressable
+              disabled={processing}
+              style={styles.button}
+              onPress={() =>
+                void handleComplete(item)
+              }
+            >
+
+              <Text style={styles.buttonText}>
+                {t('completeAppointment')}
+              </Text>
+
+            </Pressable>
+
+          )}
+
+          {item.status === 'completed' && (
+
+            <Pressable
+              style={styles.button}
+              onPress={() =>
+                handleReview(item)
+              }
+            >
+
+              <Text style={styles.buttonText}>
+                {t(
+                  item.review
+                    ? 'editReview'
+                    : 'addReview'
+                )}
+              </Text>
+
+            </Pressable>
+
+          )}
+
+          {(item.status === 'completed' ||
+            item.status === 'cancelled') && (
+
+            <Pressable
+              style={styles.secondaryButton}
+              onPress={() =>
+                handleRebook(item)
+              }
+            >
+
+              <Text style={styles.link}>
+                {t('rebook')}
+              </Text>
+
+            </Pressable>
+
+          )}
+
+        </View>
+
+      ))}
+
+    </ScrollView>
   );
 }
 
-const BLUE = '#2864F6';
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+
+  content: {
+    padding: 20,
+    paddingTop: 45,
+    paddingBottom: 35,
+    width: '100%',
+    maxWidth: 550,
+    alignSelf: 'center',
+  },
+
   header: {
-    flexDirection: 'row', alignItems: 'center',
-    padding: 20, gap: 20
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 25,
   },
-  back: { color: BLUE, fontSize: 32 },
-  title: { color: BLUE, fontSize: 20, fontWeight: 'bold' },
+
+  title: {
+    flex: 1,
+    fontSize: 21,
+    fontWeight: '700',
+    color: BLUE,
+  },
+
   tabs: {
-    flexDirection: 'row', justifyContent: 'space-around',
-    marginHorizontal: 20, marginBottom: 15
+    flexDirection: 'row',
+    gap: 7,
+    marginBottom: 20,
   },
+
   tab: {
-    backgroundColor: '#D7E1FF', paddingVertical: 9,
-    paddingHorizontal: 17, borderRadius: 25
+    flex: 1,
+    backgroundColor: '#E8EEFF',
+    paddingVertical: 12,
+    paddingHorizontal: 5,
+    borderRadius: 25,
+    alignItems: 'center',
   },
-  activeTab: { backgroundColor: BLUE },
-  tabText: { color: BLUE, fontSize: 12 },
-  activeText: { color: '#fff' },
-  list: { paddingHorizontal: 20, paddingBottom: 30 },
+
+  activeTab: {
+    backgroundColor: BLUE,
+  },
+
+  tabText: {
+    color: BLUE,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+
+  white: {
+    color: '#FFFFFF',
+  },
+
+  notice: {
+    color: '#64748B',
+    fontSize: 12,
+    lineHeight: 18,
+    marginBottom: 15,
+  },
+
   card: {
-    backgroundColor: '#CCD8FF', borderRadius: 16,
-    padding: 14, marginBottom: 14
+    backgroundColor: '#E8EEFF',
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 17,
   },
-  doctorRow: { flexDirection: 'row', alignItems: 'center' },
+
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+  },
+
   avatar: {
-    width: 52, height: 52, borderRadius: 26,
-    backgroundColor: '#fff', justifyContent: 'center',
-    alignItems: 'center', marginRight: 12
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  name: { color: BLUE, fontSize: 13, fontWeight: 'bold' },
-  specialty: { color: '#555', fontSize: 10 },
-  rating: { color: BLUE, fontSize: 12, marginTop: 4 },
-  date: {
-    color: '#555', fontSize: 11,
-    backgroundColor: '#fff', borderRadius: 10,
-    padding: 6, marginVertical: 8
+
+  name: {
+    color: '#18213D',
+    fontSize: 17,
+    fontWeight: '700',
   },
-  actions: {
-    flexDirection: 'row', justifyContent: 'center',
-    gap: 10, marginTop: 8
+
+  description: {
+    color: '#64748B',
+    fontSize: 13,
+    lineHeight: 21,
+    marginTop: 7,
   },
+
+  price: {
+    color: BLUE,
+    fontSize: 19,
+    fontWeight: '800',
+    marginVertical: 10,
+  },
+
+  status: {
+    color: BLUE,
+    fontWeight: '700',
+    marginBottom: 10,
+  },
+
   button: {
-    backgroundColor: BLUE, paddingVertical: 8,
-    paddingHorizontal: 20, borderRadius: 20,
-    alignItems: 'center', flex: 1
+    backgroundColor: BLUE,
+    borderRadius: 25,
+    padding: 13,
+    alignItems: 'center',
+    marginTop: 10,
   },
-  buttonText: { color: '#fff', fontSize: 12, fontWeight: '600' }
+
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+
+  secondaryButton: {
+    backgroundColor: '#FFFFFF',
+    padding: 12,
+    borderRadius: 25,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+
+  link: {
+    color: BLUE,
+    fontWeight: '700',
+  },
+
+  cancelText: {
+    color: '#DC2626',
+    fontWeight: '700',
+  },
+
+  empty: {
+    alignItems: 'center',
+    paddingVertical: 55,
+    gap: 15,
+  },
+
+  error: {
+    color: '#DC2626',
+    marginBottom: 15,
+  },
+
 });

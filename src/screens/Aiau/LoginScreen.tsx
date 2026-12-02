@@ -1,4 +1,179 @@
-﻿import React,{useState} from 'react';
-import {Text,Pressable,View} from 'react-native';
-import {Page,S,C,Btn,Field,Back} from './ui';
-export default function LoginScreen({onBack,onLogin,onAlternate,onSignUp}:{onBack?:()=>void,onLogin?:()=>void,onAlternate?:()=>void,onSignUp?:()=>void}) {const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [error,setError]=useState('');return <Page><Back title="Log In" onPress={onBack}/><Text style={S.title}>Welcome back!</Text><Text style={S.sub}>Log in to your Skin First account.</Text><Field label="Email or Mobile Number" placeholder="example@email.com" value={email} onChangeText={setEmail}/><Field label="Password" placeholder="Enter your password" value={password} onChangeText={setPassword} secure/><Pressable onPress={onAlternate} style={{alignSelf:'flex-end',marginBottom:20}}><Text style={S.link}>Other login option</Text></Pressable>{!!error&&<Text style={{color:'#D33'}}>{error}</Text>}<Btn title="Log In" onPress={()=>{if(!email.trim()||!password.trim()){setError('Please enter your email and password.');return;}setError('');onLogin?.();}}/><View style={{flexDirection:'row',justifyContent:'center',marginTop:30}}><Text style={{color:C.muted}}>Don't have an account? </Text><Pressable onPress={onSignUp}><Text style={S.link}>Sign Up</Text></Pressable></View></Page>}
+﻿
+import React, { useState } from 'react';
+
+import {
+  View,
+  Text,
+  Pressable,
+  ActivityIndicator,
+} from 'react-native';
+
+import { useTranslation } from 'react-i18next';
+
+import {
+  Page,
+  S,
+  C,
+  Btn,
+  Field,
+  Back,
+} from './ui';
+
+import { useAuth } from '../../context/AuthContext';
+
+type Props = {
+  onBack?: () => void;
+  onLogin?: () => void;
+  onAlternate?: () => void;
+  onSignUp?: () => void;
+};
+
+export default function LoginScreen({
+  onBack,
+  onLogin,
+  onAlternate,
+  onSignUp,
+}: Props) {
+
+  const { t } = useTranslation();
+
+  const { login } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+
+    if (loading) return;
+
+    setError('');
+
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        email.trim()
+      )
+    ) {
+
+      setError(t('invalidEmail'));
+      return;
+
+    }
+
+    if (password.length < 8) {
+
+      setError(t('passwordMinLength'));
+      return;
+
+    }
+
+    try {
+
+      setLoading(true);
+
+      await login(email, password);
+
+      setPassword('');
+
+      onLogin?.();
+
+    } catch (err) {
+
+      setError(
+        err instanceof Error &&
+        err.message === 'Unable to connect to server'
+          ? t('serverConnectionError')
+          : t('loginFailed')
+      );
+
+    } finally {
+
+      setLoading(false);
+
+    }
+  };
+
+  return (
+    <Page>
+
+      <Back
+        title={t('login')}
+        onPress={onBack}
+      />
+
+      <Text style={S.title}>
+        {t('welcomeBack')}
+      </Text>
+
+      <Text style={S.sub}>
+        {t('testAccountNotice')}
+      </Text>
+
+      <Field
+        label={t('email')}
+        placeholder="demo@example.com"
+        value={email}
+        onChangeText={setEmail}
+      />
+
+      <Field
+        label={t('password')}
+        placeholder={t('password')}
+        value={password}
+        onChangeText={setPassword}
+        secure
+      />
+
+      {!!error && (
+
+        <Text style={{
+          color: '#DC2626',
+          marginBottom: 15,
+        }}>
+          {error}
+        </Text>
+
+      )}
+
+      {loading ? (
+
+        <ActivityIndicator
+          color="#2463FF"
+          size="large"
+        />
+
+      ) : (
+
+        <Btn
+          title={t('login')}
+          onPress={handleLogin}
+        />
+
+      )}
+
+      <View style={{
+        flexDirection: 'row',
+        justifyContent: 'center',
+        flexWrap: 'wrap',
+        marginTop: 25,
+        gap: 5,
+      }}>
+
+        <Text style={{ color: C.muted }}>
+          {t('noAccount')}
+        </Text>
+
+        <Pressable
+          onPress={onSignUp ?? onAlternate}
+        >
+          <Text style={S.link}>
+            {t('signup')}
+          </Text>
+        </Pressable>
+
+      </View>
+
+    </Page>
+  );
+}

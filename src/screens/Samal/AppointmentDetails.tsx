@@ -1,122 +1,342 @@
 
 import React from 'react';
+
 import {
-  View, Text, StyleSheet, ScrollView,
-  TouchableOpacity, StatusBar
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  StyleSheet,
 } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
+
+import { useTranslation } from 'react-i18next';
+
+import { useBooking } from '../../context/BookingContext';
 
 type Props = {
   onBack?: () => void;
 };
 
-export default function AppointmentDetails({ onBack }: Props) {
+const BLUE = '#2463FF';
+
+export default function AppointmentDetails({
+  onBack,
+}: Props) {
+
+  const { t } = useTranslation();
+
+  const { selectedAppointment } = useBooking();
+
+  const item = selectedAppointment;
+
+  const details = item ? [
+
+    {
+      label: 'fullName',
+      value: item.patientName,
+    },
+
+    {
+      label: 'date',
+      value: item.date,
+    },
+
+    {
+      label: 'time',
+      value: item.time,
+    },
+
+    {
+      label: 'clinic',
+      value: item.doctor.clinic,
+    },
+
+    {
+      label: 'status',
+      value: t(item.status),
+    },
+
+    {
+      label: 'paymentMethod',
+      value: item.paymentMethod
+        ? t(item.paymentMethod, {
+            defaultValue: item.paymentMethod,
+          })
+        : t('notProvided'),
+    },
+
+    {
+      label: 'paymentStatus',
+      value: item.paymentStatus
+        ? t(item.paymentStatus)
+        : t('notProvided'),
+    },
+
+    {
+      label: 'total',
+      value: item.price === null
+        ? t('priceOnRequest')
+        : `${item.price.toLocaleString()} ₸`,
+    },
+
+  ] : [];
+
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
 
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack}>
-          <Text style={styles.back}>‹</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Your Appointment</Text>
+
+        <Pressable onPress={onBack}>
+
+          <Ionicons
+            name="chevron-back"
+            color={BLUE}
+            size={27}
+          />
+
+        </Pressable>
+
+        <Text style={styles.title}>
+          {t('appointmentDetails')}
+        </Text>
+
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.doctorCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>👩‍⚕️</Text>
-          </View>
-          <View>
-            <Text style={styles.doctorName}>Dr. Olivia Turner, M.D.</Text>
-            <Text style={styles.subtitle}>Dermato-Endocrinology</Text>
-            <Text style={styles.rating}>★★★★★  5.0</Text>
-          </View>
-        </View>
+      {!item ? (
 
-        <View style={styles.dateRow}>
-          <View style={styles.dateBadge}>
-            <Text style={styles.dateText}>March 24, Year</Text>
-            <Text style={styles.dateText}>Wed, 10:00 AM</Text>
-          </View>
-          <Text style={styles.check}>✓</Text>
-          <Text style={styles.cross}>✕</Text>
-        </View>
-
-        <View style={styles.line} />
-
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Booking For</Text>
-          <Text style={styles.value}>Another Person</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Full Name</Text>
-          <Text style={styles.value}>Jane Doe</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Age</Text>
-          <Text style={styles.value}>30</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Gender</Text>
-          <Text style={styles.value}>Female</Text>
-        </View>
-
-        <View style={styles.line} />
-
-        <Text style={styles.sectionTitle}>Problem</Text>
         <Text style={styles.description}>
-          I have been experiencing skin irritation and redness
-          for the past few days. I would like to consult a
-          dermatologist about possible treatment options.
+          {t('noActiveBooking')}
         </Text>
-      </ScrollView>
-    </View>
+
+      ) : (
+
+        <>
+
+          <View style={styles.card}>
+
+            <View style={styles.avatar}>
+
+              <Ionicons
+                name="person-outline"
+                size={45}
+                color={BLUE}
+              />
+
+            </View>
+
+            <Text style={styles.name}>
+              {item.doctor.name}
+            </Text>
+
+            <Text style={styles.description}>
+              {item.doctor.specialty}
+            </Text>
+
+          </View>
+
+          <View style={styles.card}>
+
+            {details.map(detail => (
+
+              <View
+                key={detail.label}
+                style={styles.row}
+              >
+
+                <Text style={styles.label}>
+                  {t(detail.label)}
+                </Text>
+
+                <Text style={styles.value}>
+                  {detail.value}
+                </Text>
+
+              </View>
+
+            ))}
+
+          </View>
+
+          {!!item.cancellationReason && (
+
+            <View style={styles.card}>
+
+              <Text style={styles.heading}>
+                {t('cancellationReason')}
+              </Text>
+
+              <Text style={styles.description}>
+                {t(item.cancellationReason, {
+                  defaultValue: item.cancellationReason,
+                })}
+              </Text>
+
+            </View>
+
+          )}
+
+          {item.review && (
+
+            <View style={styles.card}>
+
+              <Text style={styles.heading}>
+                {t('review')}
+              </Text>
+
+              <Text style={styles.rating}>
+                {'★'.repeat(item.review.rating)}
+                {'☆'.repeat(5 - item.review.rating)}
+              </Text>
+
+              <Text style={styles.description}>
+                {item.review.comment}
+              </Text>
+
+            </View>
+
+          )}
+
+          <Text style={styles.notice}>
+            {t('demoHistoryNotice')}
+          </Text>
+
+        </>
+
+      )}
+
+      <Pressable
+        style={styles.button}
+        onPress={onBack}
+      >
+
+        <Text style={styles.buttonText}>
+          {t('back')}
+        </Text>
+
+      </Pressable>
+
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+
+  content: {
+    padding: 22,
+    paddingTop: 45,
+    paddingBottom: 40,
+    width: '100%',
+    maxWidth: 550,
+    alignSelf: 'center',
+  },
+
   header: {
-    flexDirection: 'row', alignItems: 'center',
-    padding: 20, gap: 20
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+    marginBottom: 25,
   },
-  back: { fontSize: 32, color: '#2864F6' },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#2864F6' },
-  content: { padding: 20 },
-  doctorCard: {
-    backgroundColor: '#CED9FF', borderRadius: 16,
-    padding: 15, flexDirection: 'row', alignItems: 'center'
+
+  title: {
+    color: BLUE,
+    fontWeight: '700',
+    fontSize: 22,
+    flexShrink: 1,
   },
+
+  card: {
+    backgroundColor: '#E8EEFF',
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 18,
+  },
+
   avatar: {
-    width: 60, height: 60, borderRadius: 30,
-    backgroundColor: '#fff', justifyContent: 'center',
-    alignItems: 'center', marginRight: 12
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 15,
   },
-  avatarText: { fontSize: 30 },
-  doctorName: { color: '#2864F6', fontWeight: 'bold', fontSize: 15 },
-  subtitle: { color: '#555', fontSize: 11 },
-  rating: { color: '#2864F6', marginTop: 5 },
-  dateRow: {
-    flexDirection: 'row', alignItems: 'center',
-    marginTop: 22, gap: 10
+
+  name: {
+    fontSize: 19,
+    fontWeight: '700',
+    color: '#18213D',
+    textAlign: 'center',
   },
-  dateBadge: {
-    backgroundColor: '#2864F6', borderRadius: 8,
-    padding: 10, flex: 1
+
+  description: {
+    color: '#64748B',
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 8,
   },
-  dateText: { color: '#fff', fontSize: 12 },
-  check: { color: '#2864F6', fontSize: 22 },
-  cross: { color: '#2864F6', fontSize: 22 },
-  line: {
-    height: 1, backgroundColor: '#B5C8FF',
-    marginVertical: 22
+
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 15,
+    marginVertical: 10,
   },
-  infoRow: {
-    flexDirection: 'row', justifyContent: 'space-between',
-    marginBottom: 12
+
+  label: {
+    color: '#64748B',
+    fontSize: 14,
+    flex: 1,
   },
-  label: { color: '#777', fontSize: 13 },
-  value: { color: '#333', fontSize: 13, fontWeight: '600' },
-  sectionTitle: { color: '#777', fontSize: 13, marginBottom: 8 },
-  description: { color: '#555', fontSize: 12, lineHeight: 19 }
+
+  value: {
+    color: '#18213D',
+    fontSize: 14,
+    fontWeight: '600',
+    flex: 1,
+    textAlign: 'right',
+  },
+
+  heading: {
+    color: '#18213D',
+    fontSize: 17,
+    fontWeight: '700',
+  },
+
+  rating: {
+    fontSize: 25,
+    color: '#F5A623',
+    marginTop: 10,
+  },
+
+  notice: {
+    fontSize: 12,
+    color: '#64748B',
+    lineHeight: 18,
+  },
+
+  button: {
+    backgroundColor: BLUE,
+    borderRadius: 27,
+    padding: 17,
+    alignItems: 'center',
+    marginTop: 25,
+  },
+
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 16,
+  },
+
 });

@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+
 import {
   View,
   Text,
@@ -9,19 +10,34 @@ import {
 
 import { languageReady } from './src/i18n';
 
-//context
-import { FavoritesProvider } from './src/context/FavoritesContext';
-import { MessagesProvider } from './src/context/MessagesContext';
+import {
+  AuthProvider,
+  useAuth,
+} from './src/context/AuthContext';
 
-//data
+import {
+  ProfileProvider,
+} from './src/context/ProfileContext';
+
+import {
+  FavoritesProvider,
+} from './src/context/FavoritesContext';
+
+import {
+  MessagesProvider,
+} from './src/context/MessagesContext';
+
 import {
   BookingProvider,
   useBooking,
 } from './src/context/BookingContext';
 
-import { doctors } from './src/data/doctors';
+import {
+  DoctorsProvider,
+  useDoctors,
+} from './src/context/DoctorsContext';
 
-// Aiau screens
+
 import SplashScreen from './src/screens/Aiau/SplashScreen';
 import WelcomeScreen from './src/screens/Aiau/WelcomeScreen';
 import LoginScreen from './src/screens/Aiau/LoginScreen';
@@ -31,10 +47,8 @@ import HomeScreen from './src/screens/Aiau/HomeScreen';
 import DoctorsScreen from './src/screens/Aiau/DoctorsScreen';
 import DoctorInfoScreen from './src/screens/Aiau/DoctorSearchScreen';
 
-// Adema screens
 import AdemaFlow from './src/screens/Adema/AdemaFlow';
 
-// Samal screens
 import AppointmentDetails from './src/screens/Samal/AppointmentDetails';
 import AllAppointments from './src/screens/Samal/AllAppointments';
 import CancelAppointment from './src/screens/Samal/CancelAppointment';
@@ -44,8 +58,8 @@ import AddCard from './src/screens/Samal/AddCard';
 import PaymentSummary from './src/screens/Samal/PaymentSummary';
 import PaymentSuccess from './src/screens/Samal/PaymentSuccess';
 
-// Dermacare navigation
 import DermacareNavigator from './src/components/dermacare/DermacareNavigator';
+
 type Screen =
   | 'splash'
   | 'welcome'
@@ -66,47 +80,65 @@ type Screen =
   | 'paymentSummary'
   | 'paymentSuccess';
 
-
 function AppContent() {
-  const { setSelectedDoctor } = useBooking();
 
-  const [screen, setScreen] = useState<Screen>('splash');
+  const { isAuthenticated } = useAuth();
 
-  const [doctor, setDoctor] = useState<string>('');
+  const { doctors } = useDoctors();
 
-  const [previousScreen, setPreviousScreen] =
-    useState<Screen>('home');
+  const {
+    setSelectedDoctor,
+    setPaymentMethod,
+  } = useBooking();
 
-  const [paymentMethod, setPaymentMethod] =
-    useState('Card');
+  const [screen, setScreen] =
+    useState<Screen>(
+      isAuthenticated ? 'home' : 'splash'
+    );
+
+  const [doctor, setDoctor] =
+    useState<string>('');
+
+  const [dermaStart, setDermaStart] =
+    useState<'Profile' | 'Schedule'>('Profile');
 
   const go = (next: Screen) => {
-    setPreviousScreen(screen);
     setScreen(next);
   };
 
-  const [dermaStart, setDermaStart] =
-  useState<'Profile' | 'Schedule'>('Profile');
+  const publicScreens: Screen[] = [
+    'splash',
+    'welcome',
+    'login',
+    'signup',
+    'password',
+  ];
+
+  const currentScreen = isAuthenticated
+    ? publicScreens.includes(screen)
+      ? 'home'
+      : screen
+    : publicScreens.includes(screen)
+      ? screen
+      : 'welcome';
 
   return (
     <View style={styles.app}>
 
-      {/* AIAU */}
-
-      {screen === 'splash' && (
+      {currentScreen === 'splash' && (
         <SplashScreen
           onNext={() => go('welcome')}
         />
       )}
 
-      {screen === 'welcome' && (
+      {currentScreen === 'welcome' && (
         <WelcomeScreen
           onLogin={() => go('login')}
           onSignUp={() => go('signup')}
         />
       )}
 
-      {screen === 'login' && (
+      {currentScreen === 'login' && (
         <LoginScreen
           onBack={() => go('welcome')}
           onLogin={() => go('home')}
@@ -115,7 +147,7 @@ function AppContent() {
         />
       )}
 
-      {screen === 'signup' && (
+      {currentScreen === 'signup' && (
         <SignUpScreen
           onBack={() => go('welcome')}
           onNext={() => go('password')}
@@ -123,141 +155,151 @@ function AppContent() {
         />
       )}
 
-      {screen === 'password' && (
+      {currentScreen === 'password' && (
         <SetPasswordScreen
           onBack={() => go('signup')}
           onDone={() => go('home')}
         />
       )}
 
-      {screen === 'home' && (
+      {currentScreen === 'home' && (
         <HomeScreen
           onDoctors={() => go('doctors')}
           onProfile={() => go('adema')}
+
           onDermacare={() => {
-  setDermaStart('Profile');
-  go('dermacare');
-}}
+            setDermaStart('Profile');
+            go('dermacare');
+          }}
         />
       )}
-       
-      {screen === 'doctors' && (
-  <DoctorsScreen
-    onBack={() => go('home')}
-    onDoctor={(name) => {
-      setDoctor(name);
-      go('doctorInfo');
-    }}
-  />
-)}
 
-     {screen === 'doctorInfo' && (
-  <DoctorInfoScreen
-    doctorName={doctor}
-    onBack={() => go('doctors')}
-    onHome={() => go('home')}
-    onBook={() => {
-      const currentDoctor = doctors.find(
-        (item) => item.name === doctor
-      );
+      {currentScreen === 'doctors' && (
+        <DoctorsScreen
+          onBack={() => go('home')}
 
-      if (!currentDoctor) return;
+          onDoctor={(name) => {
+            setDoctor(name);
+            go('doctorInfo');
+          }}
+        />
+      )}
 
-      setSelectedDoctor(currentDoctor);
-      setDermaStart('Schedule');
-      go('dermacare');
-    }}
-  />
-)}
+      {currentScreen === 'doctorInfo' && (
+        <DoctorInfoScreen
+          doctorName={doctor}
 
-      {/* ADEMA */}
+          onBack={() => go('doctors')}
 
-      {screen === 'adema' && (
+          onHome={() => go('home')}
+
+          onBook={() => {
+
+            const currentDoctor = doctors.find(
+              item => item.name === doctor
+            );
+
+            if (!currentDoctor) return;
+
+            setSelectedDoctor(currentDoctor);
+
+            setDermaStart('Schedule');
+
+            go('dermacare');
+          }}
+        />
+      )}
+
+      {currentScreen === 'adema' && (
         <AdemaFlow
           onExit={() => go('home')}
         />
       )}
 
-      {/* DERMACARE */}
-
-{screen === 'dermacare' && (
-  <DermacareNavigator
-    initialRoute={dermaStart}
-    onExit={() => go('home')}
-  />
-)}
-
-      {/* SAMAL */}
-
-      {screen === 'appointments' && (
-        <AllAppointments
-          onBack={() => go('home')}
-          onDetails={() => go('appointmentDetails')}
-          onCancel={() => go('cancelAppointment')}
-          onReview={() => go('review')}
-          onRebook={() => go('paymentMethod')}
+      {currentScreen === 'dermacare' && (
+        <DermacareNavigator
+          initialRoute={dermaStart}
+          onExit={() => go('home')}
         />
       )}
 
-      {screen === 'appointmentDetails' && (
+      {currentScreen === 'appointments' && (
+        <AllAppointments
+          onBack={() => go('home')}
+
+          onDetails={() =>
+            go('appointmentDetails')
+          }
+
+          onCancel={() =>
+            go('cancelAppointment')
+          }
+
+          onReview={() =>
+            go('review')
+          }
+
+          onRebook={() => {
+            setDermaStart('Schedule');
+            go('dermacare');
+          }}
+        />
+      )}
+
+      {currentScreen === 'appointmentDetails' && (
         <AppointmentDetails
           onBack={() => go('appointments')}
         />
       )}
 
-      {screen === 'cancelAppointment' && (
+      {currentScreen === 'cancelAppointment' && (
         <CancelAppointment
           onBack={() => go('appointments')}
-          onConfirm={(reason) => {
-            console.log('Cancel reason:', reason);
-            go('appointments');
-          }}
+          onConfirm={() => go('appointments')}
         />
       )}
 
-      {screen === 'review' && (
+      {currentScreen === 'review' && (
         <Review
           onBack={() => go('appointments')}
-          onSubmit={(rating, comment) => {
-            console.log('Rating:', rating);
-            console.log('Comment:', comment);
-            go('appointments');
-          }}
+          onSubmit={() => go('appointments')}
         />
       )}
 
-      {screen === 'paymentMethod' && (
+      {currentScreen === 'paymentMethod' && (
         <PaymentMethod
           onBack={() => go('home')}
           onAddCard={() => go('addCard')}
-          onContinue={(method) => {
-            setPaymentMethod(method);
-            go('paymentSummary');
-          }}
+          onContinue={() => go('paymentSummary')}
         />
       )}
 
-      {screen === 'addCard' && (
+      {currentScreen === 'addCard' && (
         <AddCard
           onBack={() => go('paymentMethod')}
-          onSave={(name, lastFour) => {
-            console.log('Cardholder:', name);
-            console.log('Card ending:', lastFour);
-            setPaymentMethod('Card');
-            go('paymentSummary');
+
+          onSave={() => {
+            setPaymentMethod('card');
+            go('paymentMethod');
           }}
         />
       )}
 
-      {screen === 'paymentSummary' && (
+      {currentScreen === 'paymentSummary' && (
         <PaymentSummary
           onBack={() => go('paymentMethod')}
-          onChangeMethod={() => go('paymentMethod')}
-          onPay={() => go('paymentSuccess')}
+
+          onChangeMethod={() =>
+            go('paymentMethod')
+          }
+
+          onPay={() =>
+            go('paymentSuccess')
+          }
         />
       )}
 
-      {screen === 'paymentSuccess' && (
+      {currentScreen === 'paymentSuccess' && (
         <PaymentSuccess
           onBack={() => go('paymentSummary')}
           onDone={() => go('appointments')}
@@ -269,69 +311,112 @@ function AppContent() {
 }
 
 
+function AppProviders() {
+
+  const { user } = useAuth();
+
+  return (
+    <DoctorsProvider>
+      <ProfileProvider>
+        <FavoritesProvider key={user?.id ?? 'guest'}>
+          <MessagesProvider>
+            <BookingProvider>
+              <AppContent />
+            </BookingProvider>
+          </MessagesProvider>
+        </FavoritesProvider>
+      </ProfileProvider>
+    </DoctorsProvider>
+  );
+}
+
+
 export default function App() {
+
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+
     let active = true;
 
     languageReady
       .then(() => {
-        if (active) setReady(true);
+
+        if (active) {
+          setReady(true);
+        }
+
       })
-      .catch((error) => {
-        console.warn(error);
-        if (active) setFailed(true);
+      .catch(() => {
+
+        if (active) {
+          setFailed(true);
+        }
+
       });
 
     return () => {
       active = false;
     };
+
   }, []);
 
   if (failed) {
+
     return (
-      <View style={{
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}>
-        <Text>Language initialization error</Text>
+      <View style={styles.loadingContainer}>
+
+        <Text style={styles.errorText}>
+          Language initialization error
+        </Text>
+
       </View>
     );
+
   }
 
   if (!ready) {
+
     return (
-      <View style={{
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}>
+      <View style={styles.loadingContainer}>
+
         <ActivityIndicator
           size="large"
           color="#2463FF"
         />
+
       </View>
     );
+
   }
 
   return (
-    <FavoritesProvider>
-      <MessagesProvider>
-        <BookingProvider>
-          <AppContent />
-        </BookingProvider>
-      </MessagesProvider>
-    </FavoritesProvider>
+    <AuthProvider>
+      <AppProviders />
+    </AuthProvider>
   );
 }
 
-
 const styles = StyleSheet.create({
+
   app: {
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
+
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  errorText: {
+    color: '#DC2626',
+    fontSize: 16,
+    textAlign: 'center',
+    padding: 20,
+  },
+
 });
