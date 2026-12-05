@@ -1,4 +1,3 @@
-
 import React from 'react';
 
 import {
@@ -20,27 +19,20 @@ import {
 // PROFILE SCREENS
 
 import EditProfileScreen from '../../screens/Adema/EditProfileScreen';
-
 import PasswordManagerScreen from '../../screens/Adema/PasswordManagerScreen';
 
 // APPOINTMENT SCREENS
 
 import AllAppointments from '../../screens/Samal/AllAppointments';
-
 import AppointmentDetails from '../../screens/Samal/AppointmentDetails';
-
 import CancelAppointment from '../../screens/Samal/CancelAppointment';
-
 import Review from '../../screens/Samal/Review';
 
 // PAYMENT SCREENS
 
 import PaymentMethod from '../../screens/Samal/PaymentMethod';
-
 import AddCard from '../../screens/Samal/AddCard';
-
 import PaymentSummary from '../../screens/Samal/PaymentSummary';
-
 import PaymentSuccess from '../../screens/Samal/PaymentSuccess';
 
 // ACCOUNT SCREENS
@@ -104,6 +96,21 @@ export default function DermacareNavigator({
   initialRoute = 'Profile',
 }: Props) {
 
+  // SAFE BACK NAVIGATION
+
+  const handleBack = (navigation: {
+    canGoBack: () => boolean;
+    goBack: () => void;
+  }) => {
+
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      onExit();
+    }
+
+  };
+
   return (
     <NavigationIndependentTree>
 
@@ -118,10 +125,21 @@ export default function DermacareNavigator({
 
           {/* PROFILE */}
 
-          <Stack.Screen
-            name="Profile"
-            component={ProfileScreen}
-          />
+          <Stack.Screen name="Profile">
+
+            {({ navigation, route }) => (
+
+              <ProfileScreen
+                navigation={navigation}
+                route={route}
+                onBack={() =>
+                  handleBack(navigation)
+                }
+              />
+
+            )}
+
+          </Stack.Screen>
 
           {/* EDIT PROFILE */}
 
@@ -131,7 +149,7 @@ export default function DermacareNavigator({
 
               <EditProfileScreen
                 onBack={() =>
-                  navigation.goBack()
+                  handleBack(navigation)
                 }
               />
 
@@ -147,7 +165,7 @@ export default function DermacareNavigator({
 
               <PasswordManagerScreen
                 onBack={() =>
-                  navigation.goBack()
+                  handleBack(navigation)
                 }
               />
 
@@ -184,13 +202,9 @@ export default function DermacareNavigator({
 
               <PaymentMethod
 
-                onBack={() => {
-                  if (navigation.canGoBack()) {
-                    navigation.goBack();
-                  } else {
-                    onExit();
-                  }
-                }}
+                onBack={() =>
+                  handleBack(navigation)
+                }
 
                 onAddCard={() =>
                   navigation.navigate('AddCard')
@@ -215,7 +229,7 @@ export default function DermacareNavigator({
               <AddCard
 
                 onBack={() =>
-                  navigation.goBack()
+                  handleBack(navigation)
                 }
 
                 onSave={() =>
@@ -237,7 +251,7 @@ export default function DermacareNavigator({
               <PaymentSummary
 
                 onBack={() =>
-                  navigation.goBack()
+                  handleBack(navigation)
                 }
 
                 onChangeMethod={() =>
@@ -323,7 +337,7 @@ export default function DermacareNavigator({
 
               <AppointmentDetails
                 onBack={() =>
-                  navigation.goBack()
+                  handleBack(navigation)
                 }
               />
 
@@ -340,11 +354,11 @@ export default function DermacareNavigator({
               <CancelAppointment
 
                 onBack={() =>
-                  navigation.goBack()
+                  handleBack(navigation)
                 }
 
                 onConfirm={() =>
-                  navigation.goBack()
+                  handleBack(navigation)
                 }
 
               />
@@ -362,11 +376,11 @@ export default function DermacareNavigator({
               <Review
 
                 onBack={() =>
-                  navigation.goBack()
+                  handleBack(navigation)
                 }
 
                 onSubmit={() =>
-                  navigation.goBack()
+                  handleBack(navigation)
                 }
 
               />

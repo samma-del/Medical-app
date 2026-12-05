@@ -1,12 +1,11 @@
-﻿
-import React from 'react';
+﻿import React from 'react';
 
 import {
   Text,
   View,
   Pressable,
   StyleSheet,
-  Image,
+  ActivityIndicator,
 } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
@@ -56,25 +55,60 @@ export default function HomeScreen({
 
   const { profile } = useProfile();
 
+  const {
+    doctors,
+    loading,
+    error,
+    refreshDoctors,
+  } = useDoctors();
+
+  const language = (
+    i18n.resolvedLanguage ||
+    i18n.language ||
+    'ru'
+  ).split('-')[0];
+
   const displayName =
-    profile.name.trim() || t('guestUser');
+    profile.name?.trim() || t('guestUser');
 
   const initial =
     displayName.charAt(0).toUpperCase();
 
   const locale =
-    i18n.resolvedLanguage === 'kk'
+    language === 'kk'
       ? 'kk-KZ'
-      : i18n.resolvedLanguage === 'ru'
+      : language === 'ru'
       ? 'ru-KZ'
       : 'en-US';
 
-      const {
-  doctors,
-  loading,
-  error,
-  refreshDoctors,
-} = useDoctors();
+  const loadingText =
+    language === 'kk'
+      ? 'Дәрігерлер жүктелуде...'
+      : language === 'ru'
+      ? 'Загрузка врачей...'
+      : 'Loading doctors...';
+
+  const retryText =
+    language === 'kk'
+      ? 'Қайталау'
+      : language === 'ru'
+      ? 'Повторить'
+      : 'Retry';
+
+  const emptyText =
+    language === 'kk'
+      ? 'Дәрігерлер табылмады'
+      : language === 'ru'
+      ? 'Врачи не найдены'
+      : 'No doctors found';
+
+  const connectionErrorText =
+    language === 'kk'
+      ? 'Серверге қосылу мүмкін болмады'
+      : language === 'ru'
+      ? 'Не удалось подключиться к серверу'
+      : 'Unable to connect to server';
+
   return (
     <Page>
 
@@ -149,7 +183,7 @@ export default function HomeScreen({
 
       <View style={styles.serviceGrid}>
 
-        {services.map((service) => (
+        {services.map(service => (
 
           <Pressable
             key={service.name}
@@ -171,7 +205,7 @@ export default function HomeScreen({
 
       </View>
 
-      {/* DOCTORS */}
+      {/* DOCTORS HEADER */}
 
       <View style={styles.sectionRow}>
 
@@ -179,13 +213,132 @@ export default function HomeScreen({
           {t('topDoctors')}
         </Text>
 
-        <Text style={styles.doctorCount}>
-          {doctors.length} · {t('doctors')}
-        </Text>
+        <View style={styles.countRow}>
+
+          {!loading && (
+            <Text style={styles.doctorCount}>
+              {error && doctors.length === 0
+                ? '—'
+                : `${doctors.length} · ${t('doctors')}`}
+            </Text>
+          )}
+
+          <Pressable
+            disabled={loading}
+            onPress={() => {
+              void refreshDoctors();
+            }}
+            style={styles.refreshButton}
+          >
+
+            <Ionicons
+              name="refresh-outline"
+              size={21}
+              color={loading ? C.muted : C.blue}
+            />
+
+          </Pressable>
+
+        </View>
 
       </View>
 
-      {doctors.slice(0, 3).map((doctor) => (
+      {/* LOADING */}
+
+      {loading && (
+
+        <View style={styles.statusCard}>
+
+          <ActivityIndicator
+            size="large"
+            color={C.blue}
+          />
+
+          <Text style={styles.statusText}>
+            {loadingText}
+          </Text>
+
+        </View>
+
+      )}
+
+      {/* CONNECTION ERROR */}
+
+      {!loading && !!error && (
+
+        <View style={styles.statusCard}>
+
+          <Ionicons
+            name="cloud-offline-outline"
+            size={42}
+            color={C.blue}
+          />
+
+          <Text style={styles.statusTitle}>
+            {connectionErrorText}
+          </Text>
+
+          <Pressable
+            style={styles.retryButton}
+            onPress={() => {
+              void refreshDoctors();
+            }}
+          >
+
+            <Ionicons
+              name="refresh-outline"
+              size={18}
+              color="#FFFFFF"
+            />
+
+            <Text style={styles.retryText}>
+              {retryText}
+            </Text>
+
+          </Pressable>
+
+        </View>
+
+      )}
+
+      {/* EMPTY LIST */}
+
+      {!loading &&
+        !error &&
+        doctors.length === 0 && (
+
+          <View style={styles.statusCard}>
+
+            <Ionicons
+              name="people-outline"
+              size={42}
+              color={C.blue}
+            />
+
+            <Text style={styles.statusTitle}>
+              {emptyText}
+            </Text>
+
+            <Pressable
+              style={styles.retryButton}
+              onPress={() => {
+                void refreshDoctors();
+              }}
+            >
+
+              <Text style={styles.retryText}>
+                {retryText}
+              </Text>
+
+            </Pressable>
+
+          </View>
+
+        )}
+
+      {/* DOCTORS LIST */}
+
+      {doctors.slice(0, 3).map(doctor => (
 
         <Pressable
           key={doctor.id}
@@ -193,10 +346,10 @@ export default function HomeScreen({
           onPress={onDoctors}
         >
 
-         <DoctorAvatar
-  image={doctor.image}
-  size={65}
-/>
+          <DoctorAvatar
+            image={doctor.image}
+            size={65}
+          />
 
           <View style={{ flex: 1 }}>
 
@@ -382,9 +535,67 @@ const styles = StyleSheet.create({
     gap: 10,
   },
 
+  countRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    flexShrink: 1,
+  },
+
   doctorCount: {
     fontSize: 12,
     color: C.blue,
+    fontWeight: '700',
+  },
+
+  refreshButton: {
+    width: 35,
+    height: 35,
+    borderRadius: 18,
+    backgroundColor: C.light,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  statusCard: {
+    backgroundColor: C.light,
+    borderRadius: 20,
+    paddingVertical: 30,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    marginBottom: 15,
+  },
+
+  statusTitle: {
+    color: C.ink,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+
+  statusText: {
+    color: C.muted,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+
+  retryButton: {
+    backgroundColor: C.blue,
+    borderRadius: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 25,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+
+  retryText: {
+    color: '#FFFFFF',
+    fontSize: 14,
     fontWeight: '700',
   },
 
@@ -396,15 +607,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-
-  avatar: {
-    width: 55,
-    height: 55,
-    borderRadius: 28,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 
   doctorName: {

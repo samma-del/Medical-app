@@ -7,7 +7,10 @@ import {
   Text,
   TextInput,
   StyleSheet,
+  ScrollView,
 } from 'react-native';
+
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ionicons } from '@expo/vector-icons';
 
@@ -246,7 +249,13 @@ const rows: {
 
 // MY PROFILE
 
-export function ProfileScreen() {
+export function ProfileScreen({
+  onBack,
+}: {
+  onBack: () => void;
+  navigation?: unknown;
+  route?: unknown;
+}) {
 
   const nav = useNavigation<any>();
 
@@ -261,7 +270,22 @@ export function ProfileScreen() {
     displayName.charAt(0).toUpperCase();
 
   return (
-    <Page title={t('myProfile')}>
+    <SafeAreaView style={styles.profilePage} edges={['top', 'bottom', 'left', 'right']}>
+      <View style={styles.profileHeader}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('back', { defaultValue: 'Back' })}
+          onPress={onBack}
+          style={styles.profileBack}
+        >
+          <Ionicons name="chevron-back" size={28} color={colors.primary} />
+        </Pressable>
+        <Text style={styles.profileHeaderTitle}>
+          {t('myProfile')}
+        </Text>
+        <View style={styles.profileBack} />
+      </View>
+      <ScrollView contentContainerStyle={styles.profileContent}>
 
       {/* USER INFORMATION */}
 
@@ -340,7 +364,8 @@ export function ProfileScreen() {
 
       ))}
 
-    </Page>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -426,6 +451,34 @@ export function LogoutScreen() {
 // STYLES
 
 const styles = StyleSheet.create({
+  profilePage: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  profileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  profileBack: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileHeaderTitle: {
+    flex: 1,
+    textAlign: 'center',
+    color: colors.primary,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  profileContent: {
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 24,
+  },
 
   profile: {
     alignItems: 'center',
